@@ -87,7 +87,10 @@ class ChatService:
         return AgentTurn(
             reply=result.reply,
             usage=prepared.rewrite_usage + result.usage,
-            citations=_citations_from(result.reply.sources, prepared.hits),
+            citations=_citations_from(
+                result.reply.sources, prepared.hits
+            ),
+            hits=prepared.hits,
         )
 
 

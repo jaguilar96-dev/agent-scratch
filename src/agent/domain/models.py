@@ -1,17 +1,18 @@
+
 from enum import StrEnum
 from typing import Annotated, Any, Self
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
-from agent.domain.knowledge import Citation
+from agent.domain.knowledge import Citation, SearchHit
 
-Message = dict[str, Any]  # formato OpenAI; T3 suma role "tool" sin cambiar el tipo
+Message = dict[str, Any]
 
 
 class Intent(StrEnum):
-    PRODUCT_QUESTION = "product_question"  # T2: RAG
-    DATA_QUERY = "data_query"  # T3: tool MCP
-    SENSITIVE_ACTION = "sensitive_action"  # T3: HITL
+    PRODUCT_QUESTION = "product_question"
+    DATA_QUERY = "data_query"
+    SENSITIVE_ACTION = "sensitive_action"
     GREETING = "greeting"
     OUT_OF_SCOPE = "out_of_scope"
 
@@ -24,19 +25,22 @@ def _not_blank(value: str) -> str:
 
 
 class AgentReply(BaseModel):
-    """Respuesta final del modelo (structured output). Su JSON schema y descriptions se envían al modelo."""
+    """Respuesta final del modelo (structured output)."""
 
     model_config = ConfigDict(extra="forbid")
 
-    # el modelo escribe los campos en este orden: con streaming, intent llega antes que answer y sources al final
-    intent: Intent = Field(description="Intención del último mensaje del cliente.")
-    # validación posterior y no en el schema: el modo strict no admite todo JSON Schema (p. ej. minLength)
+    intent: Intent = Field(
+        description="Intención del último mensaje del cliente."
+    )
     answer: Annotated[str, AfterValidator(_not_blank)] = Field(
         description="Respuesta al cliente en español, breve y clara."
     )
     sources: list[int] = Field(
-        description="Números de los fragmentos del contexto que usaste para responder, por ejemplo [1, 3]. "
-        "Lista vacía si no usaste ninguno."
+        description=(
+            "Números de los fragmentos del contexto que usaste para responder, "
+            "por ejemplo [1, 3]. "
+            "Lista vacía si no usaste ninguno."
+        )
     )
 
 
@@ -46,12 +50,15 @@ class SearchQuery(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     query: Annotated[str, AfterValidator(_not_blank)] = Field(
-        description="La última pregunta del cliente reescrita para que se entienda sola, sin leer la conversación."
+        description=(
+            "La última pregunta del cliente reescrita para que se entienda sola, "
+            "sin leer la conversación."
+        )
     )
 
 
 class Usage(BaseModel):
-    """Consumo de un turno. Es sumable porque desde T2 un turno hace varias llamadas al modelo."""
+    """Consumo de un turno. Es sumable porque un turno hace varias llamadas al modelo."""
 
     models: list[str] = []
     llm_calls: int = 0
@@ -77,31 +84,32 @@ class ModelResult(BaseModel):
 
 
 class RewriteResult(BaseModel):
-    """Una llamada de rewrite: la pregunta para buscar + consumo."""
+    """Una llamada de rewrite: pregunta para buscar + consumo."""
 
     query: str
     usage: Usage
 
 
 class AgentTurn(BaseModel):
-    """Resultado de un turno, con las fuentes que citó. T3 agrega tool_calls y pending_action."""
+    """Resultado de un turno, con las fuentes que citó."""
 
     reply: AgentReply
     usage: Usage
     citations: list[Citation] = []
+    hits: list[SearchHit] = []
 
 
 class IntentDetected(BaseModel):
-    """Streaming: ya se sabe la intención, antes de que empiece el texto de la respuesta."""
+    """Streaming: ya se sabe la intención."""
 
     intent: Intent
 
 
 class AnswerDelta(BaseModel):
-    """Streaming: un pedazo nuevo de la respuesta, mientras el modelo la escribe."""
+    """Streaming: un pedazo nuevo de la respuesta."""
 
     text: str
 
 
-type ModelEvent = IntentDetected | AnswerDelta | ModelResult  # lo que entrega ChatModel.stream; el último es ModelResult
-type TurnEvent = IntentDetected | AnswerDelta | AgentTurn  # lo que entrega ChatService.handle_stream; el último es AgentTurn
+type ModelEvent = IntentDetected | AnswerDelta | ModelResult
+type TurnEvent = IntentDetected | AnswerDelta | AgentTurn
