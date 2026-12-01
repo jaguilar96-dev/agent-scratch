@@ -285,3 +285,68 @@ No. Con los dos runtimes, `file_claim` salió primero como **NO SE EJECUTA, pend
 ### Conclusión
 
 Con esta sesión ya me siento más tranquilo con las acciones sensibles, porque nada se ejecuta hasta que alguien dice que sí. Lo probé aprobando con agent_framework y rechazando con react, y en los dos casos funcionó igual. Cuando aprobé, el agente le dijo al cliente que el reclamo CLM-9001 quedó registrado, pero no le prometió la devolución, que es lo correcto. Con CUS-9999 ya no sale un error 502, el agente simplemente le pide al cliente que revise su código. Las líneas de trayectoria del log me sirvieron bastante para seguir qué hizo en cada turno sin tener que leer todo. Lo que falta es que la acción pendiente se guarda en memoria, entonces si se reinicia el agente antes de decidir se pierde, y eso se arregla en la sesión 9 con Cosmos DB.
+
+## Sesión 9 — Despliegue en Azure
+
+Equipo: `team-03`. Dominio: `fraud`.
+
+| Comprobación | Resultado |
+|---|---|
+| Tests en el contenedor (paso 3) | `docker run --rm agent:test` → 139 passed, 5 skipped (los 5 son los golden sets). En mi laptop, `uv run pytest` → 144 passed |
+| Acción aprobada después de reiniciar `uvicorn` (paso 2, Cosmos DB) | Sí. Pedí el reclamo de TRX-3002, quedó NO SE EJECUTA, maté uvicorn y lo levanté de nuevo antes de responder. Al poner `s` se ejecutó igual: `resultado:` con CLM-9001. El arranque dijo `Conversation store: Cosmos DB workshop/team-03` |
+| Imagen desplegada (`team-NN/agent:<sha>`) | `team-03/agent:cefca1838dfb8f412b6883eb3d1e31c6be2b1f95` (el merge de equipo-03 a main) |
+| Revisión activa y duración del job `deploy` | `ca-agent-chat-03--0000002`, Running. Job `test` 37 s y job `deploy` 129 s |
+| `/health` del agente desplegado | `Agente en https://ca-agent-chat-03.<...>.azurecontainerapps.io: ok` |
+| Respuesta con `Fuentes:` contra Azure (y su tiempo en ms) | "¿Cuánto tiempo tengo para reclamar un cargo que no reconozco?" → 60 días calendario, con Fuentes de `claims-regulation.pdf` (3.1 Plazo para presentar y 4. Plazos de respuesta). Primer texto 5986 ms, completa 6110 ms |
+| Acción aprobada contra Azure, con su `resultado:` | `get_transactions` encontró TRX-3001 y TRX-3002, pedí el reclamo de TRX-3002, quedó NO SE EJECUTA y al aprobar salió `resultado:` con CLM-9002, `registered` |
+
+### Qué pone Azure y qué pone la imagen
+
+La imagen fija `DOMAIN`, `FOUNDRY_AUTH_PROVIDER`, `KNOWLEDGE_BASE`, `AGENT_RUNTIME`, `PATH` y `PYTHONUNBUFFERED`. Azure pone en la Container App `AZURE_CLIENT_ID`, `AZURE_OPENAI_ENDPOINT`, `FOUNDRY_PROJECT_ENDPOINT`, `SEARCH_ENDPOINT`, `SEARCH_INDEX`, `MCP_URL`, `MCP_SCOPE`, `COSMOS_ENDPOINT`, `COSMOS_DATABASE`, `COSMOS_CONTAINER`, `KEY_VAULT_URI`, `TEAM_ID` y `APPLICATIONINSIGHTS_CONNECTION_STRING`. No hay ninguna api key ni contraseña, son endpoints y nombres de recursos.
+
+En los logs de la revisión salen las mismas líneas que en mi laptop: `Foundry auth provider: entra_id`, `Knowledge base: azure_search ... idx-team-03 · 57 chunks`, `Conversation store: Cosmos DB workshop/team-03`, `MCP: ... 4 tools` y `Agent runtime: agent_framework`.
+
+### Problemas que encontraste y cómo los resolviste
+
+- Docker Desktop estaba cerrado y `docker version` no mostraba el Server. Lo abrí, esperé que el motor arrancara y recién ahí construí las imágenes.
+- El primer intento del chat contra Azure se cortó en el `/health` por timeout. Al rato respondió 200 en 2 segundos, así que fue el arranque en frío de la réplica. Lo volví a correr y funcionó.
+- En la prueba local con Cosmos, el primer `get_transactions` respondió "El servicio del banco no responde". Era el banco en frío; en el siguiente mensaje el agente pidió el reclamo igual porque le di el TRX.
+- Para el `.env` saqué el endpoint de Cosmos con `az cosmosdb list` y usé el contenedor `team-03`. Después lo comparé con `cosmos_shared.txt` de los materiales y era el mismo.
+- En `tenant_shared.txt` el `AZURE_CLIENT_ID` que viene es el de la app que protege la Container App (el mismo id de mi `AGENT_SCOPE`), no el de CI. El de CI de nuestro equipo sale con `az ad app list --display-name app-workshop-ci-team-03` y es otro. Como el deploy salió en verde, el capitán cargó el correcto.
+- Llené `verificacion-despliegue.csv` con la evidencia de esta tabla, sin tokens ni endpoints completos.
+
+### Conclusión
+
+Lo más interesante fue ver que el mismo código corre en Azure sin tocar nada, solo cambian las variables, y que el agente entra a Foundry, AI Search, el MCP y Cosmos con la identidad administrada, sin que yo le pase ninguna clave. La prueba de reiniciar uvicorn con la acción pendiente me dejó claro para qué sirve Cosmos: antes eso daba 404 y ahora el reclamo se aprobó como si nada. Contra Azure la respuesta con fuentes fue incluso más rápida que en mi laptop (unos 6 segundos). Lo único raro fue el timeout del primer `/health`, que parece ser la réplica despertando.
+
+## Sesión 10 — Trazas por turno y dashboard
+
+Equipo: `team-03`. App Insights: `appi-team-03`. Los cuatro casos contra el agente desplegado (paso 8).
+
+| Caso | `operation_Id` | Latencia (ms) | Tokens de entrada | Tokens de salida | Tools | Error | Observaciones |
+|---|---|---|---|---|---|---|---|
+| Saludo | `52e5ff65bde4c58b9ff4eb99e42e03ce` | 3243 | 1474 | 197 | — | — | `greeting`, una sola llamada al modelo (1591 ms). Igual hizo embeddings y búsqueda, y casi 1 s se fue en pedir el token de la identidad (`GET /msi/token`) y leer Cosmos |
+| Consulta con retrieval | `62d5f2bd48f1accdc3913f63a7bac2f0` | 5918 | 1692 | 670 | — | — | Embeddings 99 ms y `docs/search` en `idx-team-03` 139 ms dentro del turno; el modelo se llevó 4820 ms de los 5918 |
+| Llamada a tool | `2c62a780d551af181d9ec3237215c4a7` | 9271 | 3393 | 1010 | `get_transactions:ok` | — | `tool get_transactions` (98 ms) con sus `POST /mcp` adentro del turno. Dos llamadas al modelo que suman 7010 ms |
+| Error controlado | `7b62a1887f77d39b7b5fc1ed040daa99` | 6 | — | — | — | `not_found` | `chat.decision` en rojo. El `az rest` devolvió 404 "no hay una acción pendiente call-inventada en esta sesión" y con el `operation_Id` se ubica directo |
+
+En **Tools**, `—` si el turno no llamó ninguna.
+
+### Lo que dice el workbook
+
+Lo importé del `workbook-turnos.json` de los materiales. En `rg-team-03` ya estaba guardado como "Turnos del agente", así que usé sus mismas consultas sobre el último día (8 turnos: los míos de la laptop y los del agente desplegado).
+
+| Panel | Lo que viste |
+|---|---|
+| Latencia p95 por intención | `sensitive_action` 24626 ms (p50 13929), `product_question` 14782 ms (p50 5918), `data_query` 9271 ms, `greeting` 3243 ms |
+| Tokens por turno | 3704 tokens en promedio por turno y 1,6 llamadas al modelo. En total 18409 de entrada y 7522 de salida |
+| Dónde se va el tiempo de un turno | Foundry chat 54727 ms en 11 llamadas (p95 8780), muy lejos del resto: Cosmos DB 6450 ms en 60 llamadas, embeddings 2660 ms, MCP 1355 ms y AI Search 1158 ms |
+| Tools con error | Ninguna. `get_transactions` ok 2 veces (p95 667 ms), `file_claim` una vez `pending_approval` y una vez `ok` después de aprobarla |
+
+### ¿Qué optimizarías primero y por qué?
+
+El modelo, sin duda. Casi todo el tiempo de un turno es la llamada a `chat/completions`, y en los turnos con tool se paga dos veces. Probaría un deployment más rápido para los turnos simples (el saludo no necesita un modelo que razona) o bajar el esfuerzo de razonamiento. Lo segundo sería Cosmos: son muchas lecturas por turno (4 o 5 `read_item` del mismo documento), y se podría leer una vez y reusarlo.
+
+### Conclusión
+
+Antes, si algo tardaba, solo me quedaba adivinar. Ahora abro el `operation_Id` y veo el árbol completo, con cuánto tardó el modelo, la búsqueda, Cosmos y el MCP. Me sorprendió que hasta el saludo hace búsqueda y que el token de la identidad administrada se pide dentro del turno. El error controlado quedó en rojo con `not_found`, así que un 404 del asesor ya no se pierde en el log. Y está bien que la traza no guarde el texto de la conversación ni los argumentos de las tools, porque así no quedan datos del cliente en App Insights.
