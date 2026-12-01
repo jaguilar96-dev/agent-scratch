@@ -1,4 +1,6 @@
-"""Contrato HTTP del agente. Solo crece con campos opcionales: T2 citations, T3 pending_action, T4 trace_id."""
+
+"""Contrato HTTP del agente.
+Solo crece con campos opcionales."""
 
 from typing import Annotated
 from uuid import UUID
@@ -6,9 +8,18 @@ from uuid import UUID
 from pydantic import BaseModel, StringConstraints
 
 from agent.domain.errors import ErrorKind
+from agent.domain.knowledge import Citation
 from agent.domain.models import Intent, Usage
 
-UserMessage = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
+
+UserMessage = Annotated[
+    str,
+    StringConstraints(
+        strip_whitespace=True,
+        min_length=1,
+        max_length=2000,
+    ),
+]
 
 
 class ChatRequest(BaseModel):
@@ -21,6 +32,7 @@ class ChatResponse(BaseModel):
     intent: Intent
     answer: str
     usage: Usage
+    citations: list[Citation] = []
 
 
 class ErrorResponse(BaseModel):
