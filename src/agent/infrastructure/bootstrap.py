@@ -7,7 +7,12 @@ import logging
 
 from azure.identity import DefaultAzureCredential
 from fastapi import FastAPI
+from urllib.parse import urlparse
 
+from azure.identity import get_bearer_token_provider
+from agent.domain.ports import Tools
+from agent.infrastructure.config.settings import McpSettings
+from agent.infrastructure.mcp.mcp_tools import McpTools
 from agent.application.chat_service import ChatService
 from agent.domain.errors import AgentError
 from agent.domain.ports import Embedder, Judge, KnowledgeBase
@@ -79,6 +84,59 @@ def build_ready_knowledge_base(settings: Settings) -> KnowledgeBase:
     log.info("Knowledge base: %s · %s · %d chunks", settings.knowledge_base, knowledge_base, chunks)
     return knowledge_base
 
+def build_tools(mcp: McpSettings, domain: str) -> Tools | None:
+    """Las tools del dominio, descubiertas al arrancar."""
+
+    if not mcp.url:
+        return None
+
+    token = (
+        get_bearer_token_provider(
+            DefaultAzureCredential(),
+            mcp.scope,
+        )
+        if mcp.scope
+        else None
+    )
+
+    tools = McpTools(mcp.url, domain, token)
+
+    try:
+        definitions = tools.definitions()
+
+    except AgentError as error:
+        raise RuntimeError(_mcp_hint(mcp)) from error
+
+    log.info(
+        "MCP: %s - %d tools: %s",
+        mcp.url,
+        len(definitions),
+        ", ".join(tool.name for tool in definitions),
+    )
+
+    return tools
+
+
+def _mcp_hint(mcp: McpSettings) -> str:
+
+    if urlparse(mcp.url).hostname in ("127.0.0.1", "localhost"):
+        return (
+            f"No hay un MCP en {mcp.url}. "
+            "Levanta el mock (uv run python dev/mcp/mock_mcp.py) "
+            "o deja MCP_URL vacío."
+        )
+
+    if not mcp.scope:
+        return (
+            f"El MCP en {mcp.url} no respondió: "
+            "falta MCP_SCOPE en el .env "
+            "(el compartido pide un token de Entra)."
+        )
+
+    return (
+        f"El MCP en {mcp.url} no respondió o rechazó tu token: "
+        "revisa MCP_URL, MCP_SCOPE y que hiciste az login."
+    )
 
 def build_judge(settings: Settings, kind: JudgeKind | None = None) -> Judge:
     foundry = settings.foundry
@@ -96,19 +154,28 @@ def build_chat_service(
     chat_model: FoundryChatModel | None = None,  # en los tests, un fake con complete y rewrite
     embedder: Embedder | None = None,
     knowledge_base: KnowledgeBase | None = None,
+    tools: Tools | None = None,
 ) -> ChatService:
     """El agente completo. Lo usan la API y la evaluación (uv run eval): se evalúa exactamente lo que se despliega."""
     model = chat_model or build_chat_model(settings.foundry)
     return ChatService(
         model=model,
-        rewriter=model,  # el mismo modelo de chat reescribe las preguntas de seguimiento
+        rewriter=model,
         embedder=embedder or build_embedder(settings.foundry),
-        knowledge_base=knowledge_base or build_ready_knowledge_base(settings),
+        knowledge_base=(
+            knowledge_base
+            or build_ready_knowledge_base(settings)
+        ),
         store=InMemoryConversationStore(),
         system_prompt=load_prompt(settings.domain),
         max_turns=settings.max_turns,
         top_k=settings.search.top_k,
+        tools=tools or build_tools(
+            settings.mcp,
+            settings.domain,
+        ),
     )
+
 
 
 def create_app(
@@ -116,10 +183,22 @@ def create_app(
     settings: Settings | None = None,
     embedder: Embedder | None = None,
     knowledge_base: KnowledgeBase | None = None,
+    tools: Tools | None = None,
 ) -> FastAPI:
+
     settings = settings or Settings()
-    chat_service = build_chat_service(settings, chat_model, embedder, knowledge_base)
+
+    chat_service = build_chat_service(
+        settings,
+        chat_model,
+        embedder,
+        knowledge_base,
+        tools,
+    )
+
     app = FastAPI(title=f"agent-{settings.domain}")
+
     app.include_router(build_router(chat_service))
     app.add_exception_handler(AgentError, agent_error_handler)
+
     return app

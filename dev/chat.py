@@ -18,6 +18,7 @@ from http.client import HTTPResponse
 
 URL = os.environ.get("AGENT_URL", "http://127.0.0.1:8000").rstrip("/") + "/chat/stream"
 
+TOOL_STATUS = {"ok": "resultado", "error": "error", "pending_approval": "NO SE EJECUTA, pendiente de aprobación"}
 
 def send(message: str, session_id: str | None) -> str | None:
     """Envía el mensaje, muestra la respuesta mientras llega y devuelve el session_id para el siguiente turno."""
@@ -36,6 +37,21 @@ def send(message: str, session_id: str | None) -> str | None:
     with response:
         for name, data in read_events(response):
             match name:
+                case "tool_call":
+                    arguments = ", ".join(
+                        f"{key}={value}"
+                        for key, value in data["arguments"].items()
+                    )
+                    print(
+                        f"  → {data['name']}({arguments})",
+                        flush=True,
+                    )
+                case "tool_result":
+                    print(
+                        f"  [{TOOL_STATUS[data['status']]}]: "
+                        f"{data['content'][:160]}",
+                        flush=True,
+                    )                    
                 case "intent":
                     print(f"  Agente [{data['intent']}]: ", end="", flush=True)
                 case "delta":

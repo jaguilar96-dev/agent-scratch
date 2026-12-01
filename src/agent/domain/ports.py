@@ -5,18 +5,34 @@ from typing import Protocol
 
 from agent.domain.evaluation import Verdict
 from agent.domain.knowledge import Chunk, Citation, SearchHit
-from agent.domain.models import Message, ModelEvent, ModelResult, RewriteResult
+from agent.domain.models import Message, ModelEvent, ModelResult, RewriteResult, ToolCall, ToolDefinition, ToolRequest, ToolResult
 
 
 class ChatModel(Protocol):
-    """Modelo de lenguaje. T1: Foundry directo; T3: Microsoft Agent Framework."""
+    """Modelo de lenguaje."""
 
-    def complete(self, messages: list[Message]) -> ModelResult: ...
-
-    def stream(self, messages: list[Message]) -> Iterator[ModelEvent]:
-        """Igual que complete, pero entrega la respuesta mientras se escribe. El último evento es el ModelResult."""
+    def complete(
+        self,
+        messages: list[Message],
+        tools: list[ToolDefinition],
+    ) -> ModelResult | ToolRequest:
         ...
 
+    def stream(
+        self,
+        messages: list[Message],
+        tools: list[ToolDefinition],
+    ) -> Iterator[ModelEvent]:
+        ...
+        
+class Tools(Protocol):
+    """Las herramientas disponibles para el dominio."""
+
+    def definitions(self) -> list[ToolDefinition]:
+        ...
+
+    def call(self, call: ToolCall) -> ToolResult:
+        ...
 
 class QueryRewriter(Protocol):
     """Reescribe una pregunta de seguimiento para que se entienda sin el historial. S4: el mismo modelo de chat."""

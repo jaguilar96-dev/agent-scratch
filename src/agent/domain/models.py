@@ -1,5 +1,6 @@
 from enum import StrEnum
 from typing import Annotated, Any, Self
+from typing import Annotated, Any, Self
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
@@ -83,13 +84,51 @@ class RewriteResult(BaseModel):
     usage: Usage
 
 
+class ToolDefinition(BaseModel):
+    """Una tool que el agente ofrece al modelo."""
+
+    name: str
+    description: str
+    parameters: dict[str, Any]
+    sensitive: bool
+
+
+class ToolCall(BaseModel):
+    """El modelo pide ejecutar una tool."""
+
+    id: str
+    name: str
+    arguments: dict[str, Any]
+
+
+class ToolStatus(StrEnum):
+    OK = "ok"
+    ERROR = "error"
+    PENDING_APPROVAL = "pending_approval"
+
+
+class ToolResult(BaseModel):
+    """Resultado de una tool, devuelto al modelo como observación."""
+
+    call: ToolCall
+    status: ToolStatus
+    content: str
+
+
+class ToolRequest(BaseModel):
+    """Una llamada al modelo que, en vez de responder, pidió tools."""
+
+    calls: list[ToolCall]
+    usage: Usage
+
+
 class AgentTurn(BaseModel):
     """Resultado de un turno, con las fuentes que citó. T3 agrega tool_calls y pending_action."""
-
     reply: AgentReply
     usage: Usage
     citations: list[Citation] = []
-    hits: list[SearchHit] = []  # lo que se recuperó: lo usan la evaluación y el juez; no sale en la API
+    tools: list[ToolResult] = []
+    hits: list[SearchHit] = [] # lo que se recuperó: lo usan la evaluación y el juez; no sale en la API
 
 
 class IntentDetected(BaseModel):
@@ -104,5 +143,5 @@ class AnswerDelta(BaseModel):
     text: str
 
 
-type ModelEvent = IntentDetected | AnswerDelta | ModelResult  # lo que entrega ChatModel.stream; el último es ModelResult
-type TurnEvent = IntentDetected | AnswerDelta | AgentTurn  # lo que entrega ChatService.handle_stream; el último es AgentTurn
+type ModelEvent = IntentDetected | AnswerDelta | ModelResult | ToolRequest  # lo que entrega ChatModel.stream; el último es ModelResult
+type TurnEvent = IntentDetected | AnswerDelta | ToolCall | ToolResult | AgentTurn  # lo que entrega ChatService.handle_stream; el último es AgentTurn

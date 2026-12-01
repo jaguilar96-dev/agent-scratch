@@ -63,6 +63,13 @@ class SearchSettings(_EnvSettings):
     index: str = ""  # idx-team-NN
     top_k: int = Field(5, ge=1, le=20)
 
+class McpSettings(_EnvSettings):
+    """Variables MCP_: servidor de herramientas del agente."""
+
+    model_config = SettingsConfigDict(env_prefix="MCP_")
+
+    url: str = "http://127.0.0.1:8200/mcp"
+    scope: str = ""
 
 class Settings(_EnvSettings):
     # cada tema agrega su bloque: T2 ingest y search, T3 mcp, T4 cosmos y otel
@@ -73,3 +80,4 @@ class Settings(_EnvSettings):
     foundry: FoundrySettings = Field(default_factory=FoundrySettings)
     ingest: IngestSettings = Field(default_factory=IngestSettings)
     search: SearchSettings = Field(default_factory=SearchSettings)
+    mcp: McpSettings = Field(default_factory=McpSettings)
