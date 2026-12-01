@@ -334,7 +334,7 @@ En **Tools**, `—` si el turno no llamó ninguna.
 
 ### Lo que dice el workbook
 
-Lo importé del `workbook-turnos.json` de los materiales. En `rg-team-03` ya estaba guardado como "Turnos del agente", así que usé sus mismas consultas sobre el último día (8 turnos: los míos de la laptop y los del agente desplegado).
+El workbook "Turnos del agente" ya lo había guardado alguien del equipo en `rg-team-03`, así que no lo volví a importar. Corrí las consultas de cada panel, sacadas del `workbook-turnos.json` de los materiales, sobre el último día (8 turnos: los míos de la laptop y los del agente desplegado).
 
 | Panel | Lo que viste |
 |---|---|
