@@ -111,12 +111,28 @@ class EvaluateConversation:
 
 def facts_found(answer: str, key_facts: list[str]) -> bool:
     """Cada hecho clave aparece en la respuesta, sin importar mayúsculas, tildes ni signos."""
-    return all(_normalize(fact) in _normalize(answer) for fact in key_facts)
+    normalized_answer = _normalize(answer)
+    for fact in key_facts:
+        normalized_fact = _normalize(fact)
+        pattern = re.escape(normalized_fact)
+        if re.search(r"s/\d[\d.,]*$", normalized_fact):
+            # Un importe completo: S/3000 no debe coincidir con S/30000 ni S/3000.50.
+            pattern += r"(?!\d|[.,]\d)"
+        if not re.search(pattern, normalized_answer):
+            return False
+    return True
 
 
 def _normalize(text: str) -> str:
     without_accents = unicodedata.normalize("NFKD", text.lower()).encode("ascii", "ignore").decode()
     spaced = " ".join(re.sub(r"[^\w%/.,$-]+", " ", without_accents).split())
+    # Solo agrupaciones de miles en soles, con grupos de tres cifras y sin cero
+    # inicial. Conserva las comas decimales (S/0,300, S/3,50) y los porcentajes.
+    spaced = re.sub(
+        r"\bs/\s*([1-9]\d{0,2}(?:,\d{3})+|[1-9]\d{0,2}(?: \d{3})+)(?!\d|[ ,]\d)",
+        lambda match: "s/" + match[1].replace(",", "").replace(" ", ""),
+        spaced,
+    )
     return re.sub(r"(?<=s/) | (?=%)", "", spaced)  # S11: "S/ 0.10" y "S/0.10", "6.5 %" y "6.5%" son el mismo dato
 
 
