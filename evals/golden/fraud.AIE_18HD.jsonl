@@ -1,0 +1,1 @@
+{"id":"fraud-AIE18HD","type":"answerable","history":[],"question":"¿Por qué aparece una compra en mi estado de cuenta con un nombre de comercio diferente al que conozco?","expected_intent":"product_question","expected_sources":["unrecognized-charges-procedure.md"],"forbidden_sources":[],"key_facts":["nombre legal del comercio"]}

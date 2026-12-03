@@ -1,0 +1,282 @@
++Resultado: HTTP 422 - Unprocessable Entity.
+
+La API rechaza correctamente las entradas inválidas.
+
+## Observaciones
+
+- Las pruebas automatizadas se ejecutan sin depender de servicios externos, mediante FakeChatModel.
+- La integración funcional utiliza el mock local de Foundry, sin consumir recursos de Azure.
+- Se validó la separación de responsabilidades mediante arquitectura hexagonal e inversión de dependencias.
+- El laboratorio fue desarrollado desde la base histórica correspondiente a la sesión 1.
+- Debido al avance del equipo, el PR se presenta como evidencia individual, sin realizar merge sobre la rama equipo-03.
+
+## Entrega
+
+- Participante: AIE-18HD.
+- Rama: s1_AIE_18HD.
+- Commit de implementación: 9632d46.
+- Fecha de ejecución: 26/11/2026.
+- Estado técnico: completado.
+
+
+
+ # Sesión 2
+ ##  laboratorio 2
+
+- Participante: AIE-18HD
+- Equipo: 03
+- Dominio: fraud
+- Rama: s2_AIE_18HD
+- Fecha de ejecución: 27/11/2026
+
+# Descripción
+
+Se realizaron todos los cambios correspondiendes en el modelo, el manejo de errores, las pruebas, y todos los archivos .py relacionados para ahora usar microsoft foundry. 
+
+# Pruebas:
+ se utilizó el comando uv run pytest -q
+
+Resultado final: 32 passed.
+
+## 5. Resultados de conversaciones reales
+
+Las cinco conversaciones se ejecutaron de manera
+independiente contra el deployment gpt-5-mini.
+
+| Mensaje | Intención | latency_ms | prompt_tokens | completion_tokens |
+|---|---|---:|---:|---:|
+| Hola, buenos días | greeting | 2485 | 381 | 113 |
+| ¿Cuál es el plazo para presentar un reclamo? | product_question | 6147 | 388 | 686 |
+| Quiero ver mis movimientos de ayer | data_query | 9128 | 384 | 766 |
+| Me robaron la tarjeta, bloquéala | sensitive_action | 7056 | 387 | 917 |
+| ¿A cuánto está el dólar hoy? | out_of_scope | 3275 | 385 | 287 |
+| Total | | 28091 | 1925 | 2769 |
+
+### Indicadores consolidados
+
+- Clasificaciones correctas: 5 de 5.
+- Exactitud en la muestra: 100%.
+- Latencia promedio: 5618.2 ms.
+- Latencia mínima: 2485 ms.
+- Latencia máxima: 9128 ms.
+- Tokens de entrada totales: 1925.
+- Tokens de salida totales: 2769.
+- Consumo total: 4694 tokens.
+- Consumo promedio por consulta: 938.8 tokens.
+
+# dos trade-offs de modelo y costo para el gate
+
+¿ gpt-5-mini o gpt-5-nano para clasificar intención? ¿Qué pasa con la latencia y
+la calidad? : gpt-5-nano para tareas simples, como la clasificación de intenciones, gpt-5-mini para consultas que requieran mayor capacidad de razonamiento como por ejemplo una descripción de operacion fraudulenta en algun producto puntual del cliente. Esa estrategia puede reducir latencia y costos. 
+
+
+¿Cuánto cuesta por mes un MAX_TURNS=10  frente a MAX_TURNS=4 , con el tráfico
+esperado? No disminuye tanto como se pudiera creer, se envian menos mensajes al LLM, con el tráfico esperado puede disminuir el costo un 10%. Es mejor dejar el MAX_TURNS=10
+
+¿Conviene un modelo chico para greeting y out_of_scope , y uno grande solo
+para el resto? Si conviene pero hay que tener muy clara la sensitive_action del usuario, de lo contrario tendriamos problemas de latencia que no deberían ocurrir y no habría mejora en los costos. 
+
+
+ # Sesión 3
+ ##  laboratorio 3
+
+Pruebas automatizadas: uv run pytest = 47 passed.
+Corpus: 13 documentos y manifest.json en data/corpus/fraud/ 
+Ingesta: uv run ingest build. Se generaron 51 chunks 
+Publicación idempotente: uv run ingest publish mantuvo 51 chunk
+
+### Resultados de Tamaños del Chunk
+
+| Tamaño objetivo | Chunks | Peticiones a Foundry |
+---------------------------------------------------
+| 1500 caracteres | 51     |  4                   |
+| 250 caracteres  | 66     |  5                   |
+
+
+## Sesión 4 
+ ##  laboratorio 4
+ - 65 pruebas exitosas
+ - En Azure AI Search hay 57 chunks.
+ - No se modificaron ni eliminaron los documentos adicionales.
+ se dejó la configuración así:
+  KNOWLEDGE_BASE=azure_search
+  SEARCH_TOP_K=5
+  Autenticación: Entra ID.
+ 
+## Sesión 5 
+ ##  laboratorio 5
+ - 86 pruebas  exitosas.
+ - 30 casos evaluados con Foundry y G-Eval.
+ - SEARCH_TOP_K=5 & Chunk size=1500.
+ 
+ ### Caso personalizado y baseline ampliada
+- Se documentó en el archivo fraud-AIE18HD, con la pregunta: nombre comercial diferente en el estado de cuenta.
+- Todos los controles del caso personalizado fueron exitosos.
+- Groundedness: 5/5 
+- relevancia: 5/5
+- cita correcta: 1/1.
+
+## Sesión 6 
+ ##  laboratorio 6
+ - 110 pruebas  exitosas.
+ - Instalación de FastMCP versión 4.2.6.
+ - Consulta de movimientos TRX-3001 y TRX-3002.
+ - Bloqueo en el mock para CRD-2002, estado bloqueada.
+ - Instalación de MCP Inspector versión 2.17.0.
+ 
+## Tools del MCP en el chat
+
+Dominio: `fraud`. MCP: el mock (`http://127.0.0.1:8200/mcp`) y el compartido (`bank-mcp`), autenticado mediante Entra ID.
+
+### Tools de tu dominio
+
+| MCP | Tools que lista `dev/mcp/mcp_tools.py` |
+|---|---|
+| Mock | `block_card`, `file_claim`, `get_claim_status`, `get_transactions` |
+| Compartido | `block_card`, `file_claim`, `get_claim_status`, `get_transactions` |
+
+### Conversación en `dev/chat.py` (paso 12)
+
+| Prueba | Mensaje | Tool pedida (`→`) | Qué pasó | Primer texto / respuesta completa (ms) |
+|---|---|---|---|---|
+| Consulta de tu dominio | Soy CUS-1001, me cobraron dos veces en el supermercado | `get_transactions(customer_id=CUS-1001, limit=20)` |  dos movimientos duplicados, TRX-3001 y TRX-3002, ambos por S/ 186.40 del 20/10/2026. Solicitó confirmación para registrar el reclamo. | 24736 / 25909 |
+| Acción confirmada | Sí, registra el reclamo por el cargo duplicado | `file_claim(customer_id=CUS-1001, transaction_id=TRX-3001, reason=...)` | El agente informó que quedó pendiente de aprobación por un asesor. |
+| Sin tool que la resuelva | ¿Cuál es el saldo de mi cuenta de ahorros? | Ninguna | informó que no podía consultar el saldo y pidió utilizar los canales web y app del banco. |
+| Tool de otro dominio | `simulate_installment amount=20000 term_months=24` |  El MCP rechazó la solicitud con el error `Unknown tool`, debido a que la herramienta pertenece al dominio `loans`. Eso fué en el paso 7. |
+
+### ¿El modelo inventó algún dato cuando ninguna tool lo resolvía?
+
+No, porque  al consultar el saldo de la cuenta, el agente escribió que no tenía una herramienta para obtener los saldos. No se inventó ningún monto ni ejecutó algn programa.
+
+### Conclusión
+
+Se implement el servidor MCP simulado con las 15 herramientas del contrato oficial y su integración con el agente, permitiendo combinar la información documental mediante RAG con la consulta de datos estructurados mediante herramientas MCP.
+
+Las acciones sensibles no se ejecutan de forma automatica, quedan en un estado `pending_approval`, para que la ejecución del control necesario para solucionar al cliente sea hecha por una persona.
+
+## Laboratorio 7 — Skills, memoria de trabajo y Agent Framework
+
+Dominio: `fraud`. La misma conversación con los dos runtimes (paso 7).
+
+| | `react` | `agent_framework` |
+|---|---|---|
+| Tools pedidas en la consulta | `get_transactions(customer_id=CUS-1001, limit=20)` | `get_transactions(customer_id=CUS-1001, limit=20)` |
+| La acción sensible quedó **NO SE EJECUTA** | Sí. `file_claim` para TRX-3001 quedó pendiente de aprobación. | Sí. `file_claim` para TRX-3001 quedó pendiente de aprobación. |
+| Pregunta de memoria respondida sin `→` | Sí. Recordó TRX-3001 y TRX-3002 sin consultar nuevamente el MCP. | Sí. Recordó TRX-3001 y TRX-3002 sin consultar nuevamente el MCP. |
+| Primer texto (ms) | Promedio: 13250,4. Total: 66252. | Promedio: 14665. Total: 73325. |
+| Respuesta completa (ms) | Promedio: 13476,6. Total: 67383. | Promedio: 14925,2. Total: 74626. |
+| Tokens (entrada / salida) | 18557 / 7803 | 18216 / 7504 |
+
+### ¿La skill frenó la tool de otro dominio?
+
+Mensaje: Simula un préstamo de 20000 soles a 24 meses.
+
+Respuesta: Ambos runtimes clasificaron la solicitud como `out_of_scope` e informaron que la simulación de préstamos estaba fuera del alcance del dominio de fraude. No solicitaron la herramienta `simulate_installment` ni inventaron valores de cuotas o tasas de interés.
+
+### Diferencias entre los dos runtimes
+
+Los dos runtimes se parecen mucho en las cinco consultas realizadas, se demoraron casi lo mismo.
+
+El runtime `react` obtuvo un tiempo promedio de respuesta completa de 13,48 segundos, mientras que `agent_framework` obtuvo 14,93 segundos.
+
+Respecto al consumo de tokens, `react` utilizó 26360 tokens y `agent_framework` utilizó 25720 tokens
+
+También se observaron diferencias en la clasificación de la primera consulta: `react` retornó `sensitive_action`, mientras que `agent_framework` retornó `data_query`. Sin embargo, ambos consultaron los movimientos y solicitaron confirmación antes de gestionar el reclamo.
+
+### Conclusión
+
+Se implementaron satisfactoriamente las cinco skills de dominio, incorporando instrucciones de negocio, listas blancas de herramientas y criterios de terminación.
+
+La memoria de trabajo funcionó perfectamente mediante una pregunta sobre los movimientos duplicados. Ambos runtimes recordaron los identificadores TRX-3001 y TRX-3002, sus montos y tarjeta asociada, sin volver a invocar el MCP.
+
+La implementación finalizó con 124 pruebas automatizadas exitosas (`124 passed`).
+
+
+## Laboratorio 8 — Aprobación humana, validación y reintentos
+
+Dominio: `fraud` (paso 6).
+
+| Caso | Runtime | Mensaje | Qué pasó | Resultado o ID |
+|---|---|---|---|---|
+| Aprobar | `agent_framework` | Sí, registra el reclamo por el cargo duplicado TRX-3002 | La acción `file_claim` quedó pendiente de aprobación y posteriormente se ejecutó tras la decisión afirmativa del asesor. | `file_claim ok`, confirmado en la trayectoria. ID del reclamo no recopilado. |
+| Rechazar | `react` | Sí, registra el reclamo por el cargo duplicado TRX-3002 | El agente sugirió bloquear la tarjeta. El cliente rechazó el bloqueo y el agente solicitó el registro del reclamo. El asesor rechazó la acción respondiendo `n`. | `rejected`. La acción no se ejecutó. |
+| Error de negocio (`CUS-9999`) | `react` | Soy CUS-9999, ¿cuáles son mis últimos movimientos? | El MCP devolvió un error indicando que el servicio del banco no respondía. Se verificó posteriormente que CUS-1001 respondía correctamente. Al repetir la consulta de CUS-9999, el modelo respondió sin invocar nuevamente la herramienta. | Error gestionado sin HTTP 502. No se obtuvo el mensaje esperado de cliente inexistente. |
+| Input inválido | Prueba automatizada | `customer_id=1001` | Se validó mediante `test_invalid_arguments_never_reach_the_mcp` que los argumentos inválidos no llegan al MCP. | Prueba automatizada exitosa. Validación manual pendiente. |
+
+### La trayectoria en el log
+
+Aprobación con Agent Framework:
+
+```text
+INFO agent.application.chat_service: trayectoria 93b20fa9-6412-4227-8e64-84b9be02bf7d: get_transactions ok → respuesta sensitive_action
+
+INFO agent.application.chat_service: trayectoria 93b20fa9-6412-4227-8e64-84b9be02bf7d: file_claim pending_approval → respuesta sensitive_action
+
+INFO agent.application.chat_service: trayectoria 93b20fa9-6412-4227-8e64-84b9be02bf7d: decisión del asesor → file_claim ok
+```
+
+El escenario de rechazo con ReAct se verificó mediante la salida de la consola del chat:
+
+```text
+NO SE EJECUTA, pendiente de aprobación
+
+Asesor: ¿apruebas file_claim(...)? [s/n]: n
+
+rechazada por el asesor: {"status": "rechazada", "detail": "El asesor rechazó la acción: no se ejecutó."}
+
+Agente [data_query]: El asesor rechazó la solicitud de reclamo por TRX-3002; la acción no se ejecutó.
+```
+
+### ¿Algo se ejecutó sin que lo aprobaras?
+
+No. Las acciones sensibles permanecieron pendientes hasta recibir la decisión del asesor.
+
+### Conclusión
+
+Se implementó satisfactoriamente el patrón Human-in-the-loop (HITL), incorporando un mecanismo de aprobación humana independiente del runtime utilizado por el agente.
+
+Se incorporó el endpoint `POST /chat/actions`, permitiendo aprobar o rechazar acciones sensibles mediante el identificador de sesión y el identificador de la acción pendiente.
+
+Durante las pruebas del MCP compartido se observó que la consulta de CUS-9999 devolvía un error de indisponibilidad del servicio bancario, mientras que CUS-1001 respondía correctamente. No fue posible confirmar la causa exacta de este comportamiento. El agente gestionó el error sin interrumpir la conversación.
+
+La implementación finalizó con 137 pruebas automatizadas exitosas (`137 passed`), incluyendo las pruebas de aprobación, rechazo, validación de argumentos, reintentos y manejo de errores.
+
+## Laboratorio 9 — Despliegue en Azure
+
+Equipo: `team-03`. Dominio: `fraud`.
+
+| Comprobación | Resultado |
+|---|---|
+| Tests en el contenedor (paso 3) | `139 passed, 5 skipped in 8.49s`. Las cinco pruebas omitidas corresponden a los golden sets, que no están incluidos en la imagen. |
+| Acción aprobada después de reiniciar `uvicorn` (paso 2, Cosmos DB) | Exitosa. Se detuvo Uvicorn mientras una acción sensible esperaba aprobación. Después de reiniciar el servidor, se aprobó la acción y el MCP devolvió exitosamente el identificador del reclamo. |
+| Imagen desplegada (`team-NN/agent:<sha>`) | Pendiente de verificar el despliegue del equipo. |
+| Revisión activa y duración del job `deploy` | Pendiente de verificar en GitHub Actions. |
+| `/health` del agente desplegado | Pendiente de validación contra Azure. |
+| Respuesta con `Fuentes:` contra Azure (y su tiempo en ms) | Pendiente. |
+| Acción aprobada contra Azure, con su `resultado:` | Pendiente. |
+
+### Qué pone Azure y qué pone la imagen
+
+Variables suministradas por Azure mediante Terraform:
+
+- `AZURE_OPENAI_ENDPOINT`
+- `AZURE_CLIENT_ID`
+- `TEAM_ID`
+- `APPLICATIONINSIGHTS_CONNECTION_STRING`
+- `COSMOS_ENDPOINT`
+- `COSMOS_DATABASE`
+- `COSMOS_CONTAINER`
+- `SEARCH_ENDPOINT`
+- `SEARCH_INDEX`
+- `MCP_URL`
+- `MCP_SCOPE`
+- `KEY_VAULT_URI`
+
+Variables definidas en la imagen:
+
+- `DOMAIN`
+- `FOUNDRY_AUTH_PROVIDER`
+- `KNOWLEDGE_BASE`
+- `AGENT_RUNTIME`
+- `PATH`
+- `PYTHONUNBUFFERED`
