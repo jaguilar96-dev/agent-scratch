@@ -291,3 +291,28 @@ Durante el arranque de la imagen de producción sin configuración de Azure, se 
 Al intentar conversar inicialmente con el agente, se presentó un TimeoutError durante la consulta de /health. Despúes con curl también dió timeout. Los logs mostraron que la inicialización del agente se demoró 33.6 segundos.. Despúes el agente respondió correctamente, sin modificar el código ni reiniciar. No pude saber la causa raíz.
 
 
+## Laboratorio 10 — Trazas por turno y dashboard
+
+Equipo: `team-03`. App Insights: `appi-team-03`. Los cuatro casos contra el agente desplegado (paso 8).
+
+| Caso | `operation_Id` | Latencia (ms) | Tokens de entrada | Tokens de salida | Tools | Error | Observaciones |
+|---|---|---|---|---|---|---|---|
+| Saludo | c657a45fbf64258c3fd1c0dfc03f5d28 | 2874 | 1489 | 115 | — | — | Una llamada al LLM. Se observó una llamada a embeddings en el saludo. |
+| Consulta con retrieval | 579d05ce1e56754cc0b74b1d34a6b6e2 | 9128 | 1567 | 1251 | — | — | Consulta exitosa con 5 fuentes y una llamada al LLM. |
+| Llamada a tool | 1f8510479462abb416cb79fcf48df75b | 9222 | 3355 | 821 | get_transactions:ok | — | Dos llamadas al LLM. Ejecución exitosa en 105 ms. |
+| Error controlado | 1d389fab441f443eff0246a1156d10de | 71 | — | — | — | not_found | {"error":"not_found","detail":"no hay una acción pendiente call-inventada en esta sesión"} |
+
+### Lo que dice el workbook
+
+| Panel | Lo que viste |
+|---|---|
+| Latencia p95 por intención | sensitive_action: 30260 ms; product_question: 19098 ms; data_query: 15393 ms. |
+| Tokens por turno |  26400 tokens de entrada y 12700 de salida |
+| Dónde se va el tiempo de un turno | En el Foundry-chat, el 80 % del tiempo se va ahí, con 16 llamadas y un p95 de 9627 ms. Cosmos DB registra 69 llamadas. |
+| Tools con error | No hay. |
+
+### ¿Qué optimizarías primero y por qué?
+
+Las llamadas al LLM,  Foundry-chat se esta llevando todo el tiempo acumulado. 
+Reducir invocaciones innecesarias.
+Revisar las operaciones de lectura y escritura sobre Cosmos DB, sin comprometer la persistencia del historial ni el HITL.
