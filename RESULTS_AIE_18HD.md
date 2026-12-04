@@ -248,29 +248,30 @@ Equipo: `team-03`. Dominio: `fraud`.
 | Comprobación | Resultado |
 |---|---|
 | Tests en el contenedor (paso 3) | `139 passed, 5 skipped in 8.49s`. Las cinco pruebas omitidas corresponden a los golden sets, que no están incluidos en la imagen. |
-| Acción aprobada después de reiniciar `uvicorn` (paso 2, Cosmos DB) | Exitosa. Se detuvo Uvicorn mientras una acción sensible esperaba aprobación. Después de reiniciar el servidor, se aprobó la acción y el MCP devolvió exitosamente el identificador del reclamo. |
-| Imagen desplegada (`team-NN/agent:<sha>`) | Pendiente de verificar el despliegue del equipo. |
-| Revisión activa y duración del job `deploy` | Pendiente de verificar en GitHub Actions. |
-| `/health` del agente desplegado | Pendiente de validación contra Azure. |
-| Respuesta con `Fuentes:` contra Azure (y su tiempo en ms) | Pendiente. |
-| Acción aprobada contra Azure, con su `resultado:` | Pendiente. |
+| Acción aprobada después de reiniciar `uvicorn` (paso 2, Cosmos DB) | Exitosa. Se detuvo Uvicorn mientras la acción sensible esperaba aprobación. Después de reiniciar el servidor, se recuperó la acción pendiente y se ejecutó correctamente tras la aprobación del asesor. |
+| Imagen desplegada (`team-NN/agent:<sha>`) | `team-03/agent:cefca1838dfb8f412b6883eb3d1e31c6be2b1f95`, publicada mediante el workflow deploy-agent #39. |
+| Revisión activa y duración del job `deploy` | Despliegue histórico: `ca-agent-chat-03--0000002`, estado `RunningAtMaxScale`, duración del job deploy: 2 min 9 s. Revisión actual: `ca-agent-chat-03--0000004`, estado Healthy, Provisioned, una réplica y 100 % del tráfico. |
+| `/health` del agente desplegado | Exitoso con autenticación mediante Entra ID. Sin token, el endpoint respondió HTTP 401 Unauthorized. |
+| Respuesta con `Fuentes:` contra Azure (y su tiempo en ms) | Consulta sobre cargos no reconocidos en tarjetas de crédito. Intención `product_question`, cinco referencias documentales, primer texto en 8558 ms y respuesta completa en 8810 ms. Consumo: 1567 tokens de entrada y 923 de salida. |
+| Acción aprobada contra Azure, con su `resultado:` | La acción `file_claim` quedó pendiente de aprobación. Después de responder afirmativamente como asesor, el MCP devolvió el resultado exitoso del reclamo de prueba, confirmado por el agente como registrado. |
 
 ### Qué pone Azure y qué pone la imagen
 
 Variables suministradas por Azure mediante Terraform:
 
-- `AZURE_OPENAI_ENDPOINT`
-- `AZURE_CLIENT_ID`
-- `TEAM_ID`
 - `APPLICATIONINSIGHTS_CONNECTION_STRING`
-- `COSMOS_ENDPOINT`
-- `COSMOS_DATABASE`
+- `AZURE_CLIENT_ID`
+- `AZURE_OPENAI_ENDPOINT`
 - `COSMOS_CONTAINER`
+- `COSMOS_DATABASE`
+- `COSMOS_ENDPOINT`
+- `FOUNDRY_PROJECT_ENDPOINT`
+- `KEY_VAULT_URI`
+- `MCP_SCOPE`
+- `MCP_URL`
 - `SEARCH_ENDPOINT`
 - `SEARCH_INDEX`
-- `MCP_URL`
-- `MCP_SCOPE`
-- `KEY_VAULT_URI`
+- `TEAM_ID`
 
 Variables definidas en la imagen:
 
@@ -280,3 +281,13 @@ Variables definidas en la imagen:
 - `AGENT_RUNTIME`
 - `PATH`
 - `PYTHONUNBUFFERED`
+
+### Problemas que encontraste y cómo los resolviste
+
+Inicialmente Docker no estaba instalado en el PC. Se instaló Docker Desktop y funcionó bien.
+
+Durante el arranque de la imagen de producción sin configuración de Azure, se obtuvo el RuntimeError esperado. Este comportamiento confirmó el patrón fail-fast.
+
+Al intentar conversar inicialmente con el agente, se presentó un TimeoutError durante la consulta de /health. Despúes con curl también dió timeout. Los logs mostraron que la inicialización del agente se demoró 33.6 segundos.. Despúes el agente respondió correctamente, sin modificar el código ni reiniciar. No pude saber la causa raíz.
+
+
