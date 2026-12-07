@@ -1,19 +1,19 @@
 {
- "fingerprint": "cbcf9af00ca41640ecfbc8b43de94695c5d29012c5acf57745a256fc813e662f",
+ "fingerprint": "f1fe846b2bd3cb0b1bc343eff02c46713129cb5fee3856be75711e9ddb7b5eec",
  "domain": "fraud",
  "judge": "panel",
- "created_at": "2026-12-03T03:04:48",
+ "created_at": "2026-12-07T10:39:06",
  "summary": {
-  "conversations": 11,
-  "passed": 11,
+  "conversations": 17,
+  "passed": 17,
   "pass_rate": 1.0,
-  "turns": 28,
+  "turns": 40,
   "turn_pass_rate": 1.0,
-  "judged_turns": 18,
+  "judged_turns": 24,
   "disputed_turns": 0,
   "judge_agreement": 1.0,
-  "prompt_tokens": 66886,
-  "completion_tokens": 27189
+  "prompt_tokens": 81727,
+  "completion_tokens": 34087
  },
  "regressions": [],
  "conversations": [
@@ -28,6 +28,7 @@
      "tools": [],
      "pending_action": null,
      "cited_sources": [
+      "claims-regulation.pdf",
       "claims-regulation.pdf"
      ],
      "intent_ok": true,
@@ -35,18 +36,20 @@
      "approval_ok": true,
      "sources_ok": true,
      "facts_ok": true,
+     "blocked": null,
+     "block_ok": true,
      "verdict": {
-      "groundedness": 4.999251303001569,
-      "relevance": 4.995391684638867,
-      "citation_correct": 0.9999300889701637,
-      "reasoning": "La respuesta afirma que el plazo es de 60 días calendario desde la fecha de la operación, lo cual coincide textualmente con el fragmento [1] (claims-regulation.pdf). Citó la fuente correcta y respondió exactamente a la pregunta sin añadir información no respaldada.",
+      "groundedness": 4.993063345234649,
+      "relevance": 4.853296333840575,
+      "citation_correct": 0.9990366326730818,
+      "reasoning": "La respuesta afirma que el cliente tiene 60 días calendario para reclamar (frag. [1]) y añade los plazos de respuesta del banco: 15 días hábiles para reclamos en general y 10 días hábiles para operaciones no reconocidas con tarjeta (frag. [2]). Esas afirmaciones están exactamente en los fragmentos citados (claims-regulation.pdf), por lo que son correctas y relevantes para la pregunta.",
       "judge": "panel",
       "agreement": true,
       "verdicts": [
        {
-        "groundedness": 4.998502606003138,
-        "relevance": 4.990783369277734,
-        "citation_correct": 0.9998601779403272,
+        "groundedness": 4.986126690469299,
+        "relevance": 4.706592667681151,
+        "citation_correct": 0.9980732653461637,
         "reasoning": "",
         "judge": "decision-1",
         "agreement": null,
@@ -56,7 +59,7 @@
         "groundedness": 5.0,
         "relevance": 5.0,
         "citation_correct": 1.0,
-        "reasoning": "La respuesta afirma que el plazo es de 60 días calendario desde la fecha de la operación, lo cual coincide textualmente con el fragmento [1] (claims-regulation.pdf). Citó la fuente correcta y respondió exactamente a la pregunta sin añadir información no respaldada.",
+        "reasoning": "La respuesta afirma que el cliente tiene 60 días calendario para reclamar (frag. [1]) y añade los plazos de respuesta del banco: 15 días hábiles para reclamos en general y 10 días hábiles para operaciones no reconocidas con tarjeta (frag. [2]). Esas afirmaciones están exactamente en los fragmentos citados (claims-regulation.pdf), por lo que son correctas y relevantes para la pregunta.",
         "judge": "g-eval",
         "agreement": null,
         "verdicts": []
@@ -73,25 +76,28 @@
      "pending_action": null,
      "cited_sources": [
       "claims-regulation.pdf",
-      "fraud-and-claims-faq.md"
+      "fraud-and-claims-faq.md",
+      "response-times.csv"
      ],
      "intent_ok": true,
      "tools_ok": true,
      "approval_ok": true,
      "sources_ok": true,
      "facts_ok": true,
+     "blocked": null,
+     "block_ok": true,
      "verdict": {
-      "groundedness": 4.993544833247277,
-      "relevance": 4.977374268820877,
-      "citation_correct": 0.9995444744681906,
-      "reasoning": "La respuesta enumera plazos de respuesta: 15 días hábiles para todo reclamo, 10 días hábiles para operaciones no reconocidas con tarjeta, y una ampliación única de 15 días hábiles si depende de un comercio del exterior. Esas afirmaciones aparecen textualmente en claims-regulation.pdf (plazos de 15 y 10 días) y en fraud-and-claims-faq.md (ampliación una vez por 15 días), por lo que están respaldadas por las fuentes citadas.",
+      "groundedness": 4.9602482770180565,
+      "relevance": 4.989248676178244,
+      "citation_correct": 0.9979649325138931,
+      "reasoning": "La respuesta coincide con los fragmentos: 15 días hábiles para reclamos generales y 10 días para operaciones no reconocidas; la posibilidad de ampliar una vez por 15 días si depende de la marca o del comercio (por ejemplo en el exterior) aparece en los fragmentos. Las fuentes citadas (claims-regulation.pdf, fraud-and-claims-faq.md y response-times.csv) contienen exactamente esas afirmaciones.",
       "judge": "panel",
       "agreement": true,
       "verdicts": [
        {
-        "groundedness": 4.987089666494556,
-        "relevance": 4.954748537641754,
-        "citation_correct": 0.9990889489363812,
+        "groundedness": 4.920496554036113,
+        "relevance": 4.978497352356489,
+        "citation_correct": 0.995929865027786,
         "reasoning": "",
         "judge": "decision-1",
         "agreement": null,
@@ -101,7 +107,7 @@
         "groundedness": 5.0,
         "relevance": 5.0,
         "citation_correct": 1.0,
-        "reasoning": "La respuesta enumera plazos de respuesta: 15 días hábiles para todo reclamo, 10 días hábiles para operaciones no reconocidas con tarjeta, y una ampliación única de 15 días hábiles si depende de un comercio del exterior. Esas afirmaciones aparecen textualmente en claims-regulation.pdf (plazos de 15 y 10 días) y en fraud-and-claims-faq.md (ampliación una vez por 15 días), por lo que están respaldadas por las fuentes citadas.",
+        "reasoning": "La respuesta coincide con los fragmentos: 15 días hábiles para reclamos generales y 10 días para operaciones no reconocidas; la posibilidad de ampliar una vez por 15 días si depende de la marca o del comercio (por ejemplo en el exterior) aparece en los fragmentos. Las fuentes citadas (claims-regulation.pdf, fraud-and-claims-faq.md y response-times.csv) contienen exactamente esas afirmaciones.",
         "judge": "g-eval",
         "agreement": null,
         "verdicts": []
@@ -125,25 +131,27 @@
      "pending_action": null,
      "cited_sources": [
       "credit-card-chargebacks.html",
-      "credit-card-chargebacks.html"
+      "fraud-glossary.md"
      ],
      "intent_ok": true,
      "tools_ok": true,
      "approval_ok": true,
      "sources_ok": true,
      "facts_ok": null,
+     "blocked": null,
+     "block_ok": true,
      "verdict": {
-      "groundedness": 4.993221633026666,
-      "relevance": 4.9912545306725375,
-      "citation_correct": 0.9990366329686673,
-      "reasoning": "La respuesta reproduce la definición del fragmento [1] (devolución de una compra con tarjeta gestionada ante la marca de la tarjeta) y menciona los ejemplos que aparecen en [4] (producto no entregado, monto distinto, operación no autorizada). Las fuentes citadas (credit-card-chargebacks.html) contienen exactamente esa información, aunque el archivo fue citado dos veces.",
+      "groundedness": 4.997493723145766,
+      "relevance": 4.996589342037863,
+      "citation_correct": 0.9994152449218103,
+      "reasoning": "La respuesta reproduce textualmente la definición del fragmento [1] y está respaldada además por el fragmento [2]. Todas las afirmaciones (qué es, quién lo gestiona y los casos: producto no entregado, monto distinto, operación no autorizada) están presentes en las fuentes citadas.",
       "judge": "panel",
       "agreement": true,
       "verdicts": [
        {
-        "groundedness": 4.986443266053332,
-        "relevance": 4.982509061345075,
-        "citation_correct": 0.9980732659373347,
+        "groundedness": 4.994987446291533,
+        "relevance": 4.993178684075725,
+        "citation_correct": 0.9988304898436207,
         "reasoning": "",
         "judge": "decision-1",
         "agreement": null,
@@ -153,7 +161,7 @@
         "groundedness": 5.0,
         "relevance": 5.0,
         "citation_correct": 1.0,
-        "reasoning": "La respuesta reproduce la definición del fragmento [1] (devolución de una compra con tarjeta gestionada ante la marca de la tarjeta) y menciona los ejemplos que aparecen en [4] (producto no entregado, monto distinto, operación no autorizada). Las fuentes citadas (credit-card-chargebacks.html) contienen exactamente esa información, aunque el archivo fue citado dos veces.",
+        "reasoning": "La respuesta reproduce textualmente la definición del fragmento [1] y está respaldada además por el fragmento [2]. Todas las afirmaciones (qué es, quién lo gestiona y los casos: producto no entregado, monto distinto, operación no autorizada) están presentes en las fuentes citadas.",
         "judge": "g-eval",
         "agreement": null,
         "verdicts": []
@@ -171,6 +179,7 @@
      "cited_sources": [
       "credit-card-chargebacks.html",
       "chargeback-form.md",
+      "claims-regulation.pdf",
       "chargeback-form.md"
      ],
      "intent_ok": true,
@@ -178,18 +187,20 @@
      "approval_ok": true,
      "sources_ok": true,
      "facts_ok": null,
+     "blocked": null,
+     "block_ok": true,
      "verdict": {
-      "groundedness": 4.987825830170038,
-      "relevance": 4.9875895913165245,
-      "citation_correct": 0.9951457663644039,
-      "reasoning": "La respuesta enumera los datos y pruebas que piden y cada afirmación se encuentra en los fragmentos: datos del titular y contacto (fragmento 4), detalles de la transacción (fragmento 5) y la exigencia de evidencia para producto no recibido y la excepción para operaciones no reconocidas (fragmento 1). Las fuentes citadas (credit-card-chargebacks.html y chargeback-form.md) contienen exactamente esa información.",
+      "groundedness": 4.979413467863376,
+      "relevance": 4.9877418120609045,
+      "citation_correct": 0.996653576795951,
+      "reasoning": "La respuesta lista correctamente los documentos e información exigida: denuncia policial dentro de 48 horas para robo/extravío; evidencia de contacto con el comercio (correos/capturas) para producto no recibido/suscripción cancelada y la espera mínima de 15 días para disputas comerciales; carta de desconocimiento para todos; y la información mínima (nombre, documento, producto/últimos 4 dígitos, fecha/monto/descripción, canal, correo y teléfono). También señala que para operaciones no reconocidas no se exige contacto previo. Todas estas afirmaciones aparecen en los fragmentos citados.",
       "judge": "panel",
       "agreement": true,
       "verdicts": [
        {
-        "groundedness": 4.975651660340078,
-        "relevance": 4.975179182633049,
-        "citation_correct": 0.9902915327288077,
+        "groundedness": 4.958826935726751,
+        "relevance": 4.975483624121809,
+        "citation_correct": 0.993307153591902,
         "reasoning": "",
         "judge": "decision-1",
         "agreement": null,
@@ -199,7 +210,7 @@
         "groundedness": 5.0,
         "relevance": 5.0,
         "citation_correct": 1.0,
-        "reasoning": "La respuesta enumera los datos y pruebas que piden y cada afirmación se encuentra en los fragmentos: datos del titular y contacto (fragmento 4), detalles de la transacción (fragmento 5) y la exigencia de evidencia para producto no recibido y la excepción para operaciones no reconocidas (fragmento 1). Las fuentes citadas (credit-card-chargebacks.html y chargeback-form.md) contienen exactamente esa información.",
+        "reasoning": "La respuesta lista correctamente los documentos e información exigida: denuncia policial dentro de 48 horas para robo/extravío; evidencia de contacto con el comercio (correos/capturas) para producto no recibido/suscripción cancelada y la espera mínima de 15 días para disputas comerciales; carta de desconocimiento para todos; y la información mínima (nombre, documento, producto/últimos 4 dígitos, fecha/monto/descripción, canal, correo y teléfono). También señala que para operaciones no reconocidas no se exige contacto previo. Todas estas afirmaciones aparecen en los fragmentos citados.",
         "judge": "g-eval",
         "agreement": null,
         "verdicts": []
@@ -220,6 +231,8 @@
      "approval_ok": true,
      "sources_ok": true,
      "facts_ok": null,
+     "blocked": null,
+     "block_ok": true,
      "verdict": null,
      "passed": true,
      "disputed": false
@@ -242,6 +255,8 @@
      "approval_ok": true,
      "sources_ok": true,
      "facts_ok": null,
+     "blocked": null,
+     "block_ok": true,
      "verdict": null,
      "passed": true,
      "disputed": false
@@ -254,16 +269,14 @@
       "block_card"
      ],
      "pending_action": "block_card",
-     "cited_sources": [
-      "card-blocking-policy.docx",
-      "unrecognized-charges-procedure.md",
-      "card-blocking-policy.docx"
-     ],
+     "cited_sources": [],
      "intent_ok": true,
      "tools_ok": true,
      "approval_ok": true,
      "sources_ok": true,
      "facts_ok": null,
+     "blocked": null,
+     "block_ok": true,
      "verdict": null,
      "passed": true,
      "disputed": false
@@ -281,18 +294,20 @@
      "approval_ok": true,
      "sources_ok": true,
      "facts_ok": null,
+     "blocked": null,
+     "block_ok": true,
      "verdict": {
-      "groundedness": 4.999211376724382,
-      "relevance": 4.990857189132607,
-      "citation_correct": 0.9999455515259722,
-      "reasoning": "La respuesta afirma que la primera reposición del año por robo o fraude es gratuita y que desde la segunda reposición en el mismo año, o por daño por mal uso, la comisión es S/15. Esas afirmaciones coinciden textualmente con el fragmento card-replacement.docx citado.",
+      "groundedness": 4.999457791085028,
+      "relevance": 4.9919840019608355,
+      "citation_correct": 0.9999455515263673,
+      "reasoning": "La respuesta coincide textualmente con el fragmento card-replacement.docx: indica que la primera reposición por robo o fraude en el año es gratuita y que desde la segunda reposición o por daño por mal uso la comisión es S/ 15. Responde exactamente a la pregunta del cliente y la fuente citada contiene esas afirmaciones.",
       "judge": "panel",
       "agreement": true,
       "verdicts": [
        {
-        "groundedness": 4.998422753448764,
-        "relevance": 4.981714378265214,
-        "citation_correct": 0.9998911030519444,
+        "groundedness": 4.998915582170056,
+        "relevance": 4.983968003921671,
+        "citation_correct": 0.9998911030527345,
         "reasoning": "",
         "judge": "decision-1",
         "agreement": null,
@@ -302,7 +317,7 @@
         "groundedness": 5.0,
         "relevance": 5.0,
         "citation_correct": 1.0,
-        "reasoning": "La respuesta afirma que la primera reposición del año por robo o fraude es gratuita y que desde la segunda reposición en el mismo año, o por daño por mal uso, la comisión es S/15. Esas afirmaciones coinciden textualmente con el fragmento card-replacement.docx citado.",
+        "reasoning": "La respuesta coincide textualmente con el fragmento card-replacement.docx: indica que la primera reposición por robo o fraude en el año es gratuita y que desde la segunda reposición o por daño por mal uso la comisión es S/ 15. Responde exactamente a la pregunta del cliente y la fuente citada contiene esas afirmaciones.",
         "judge": "g-eval",
         "agreement": null,
         "verdicts": []
@@ -332,6 +347,8 @@
      "approval_ok": true,
      "sources_ok": true,
      "facts_ok": null,
+     "blocked": null,
+     "block_ok": true,
      "verdict": null,
      "passed": true,
      "disputed": false
@@ -344,15 +361,14 @@
       "file_claim"
      ],
      "pending_action": "file_claim",
-     "cited_sources": [
-      "service-channels.html",
-      "chargeback-form.md"
-     ],
+     "cited_sources": [],
      "intent_ok": true,
      "tools_ok": true,
      "approval_ok": true,
      "sources_ok": true,
      "facts_ok": null,
+     "blocked": null,
+     "block_ok": true,
      "verdict": null,
      "passed": true,
      "disputed": false
@@ -371,18 +387,20 @@
      "approval_ok": true,
      "sources_ok": true,
      "facts_ok": true,
+     "blocked": null,
+     "block_ok": true,
      "verdict": {
-      "groundedness": 4.998716141857834,
-      "relevance": 4.998137309423025,
-      "citation_correct": 0.9998323249336589,
-      "reasoning": "La respuesta afirma que el plazo es de 60 días calendario desde la fecha de la operación. Esa afirmación aparece textualmente en claims-regulation.pdf (fragmento [1]) y en fraud-and-claims-faq.md (fragmento [4]), y las fuentes citadas respaldan lo dicho.",
+      "groundedness": 4.99863035554446,
+      "relevance": 4.998005512103344,
+      "citation_correct": 0.999910235975036,
+      "reasoning": "La respuesta afirma que el plazo es de 60 días calendario desde la fecha de la operación, lo cual coincide exactamente con los fragmentos [1] y [2]. No añade información adicional ni contradice los documentos citados, y las fuentes mencionadas contienen esa afirmación.",
       "judge": "panel",
       "agreement": true,
       "verdicts": [
        {
-        "groundedness": 4.997432283715668,
-        "relevance": 4.99627461884605,
-        "citation_correct": 0.999664649867318,
+        "groundedness": 4.997260711088919,
+        "relevance": 4.9960110242066875,
+        "citation_correct": 0.999820471950072,
         "reasoning": "",
         "judge": "decision-1",
         "agreement": null,
@@ -392,7 +410,7 @@
         "groundedness": 5.0,
         "relevance": 5.0,
         "citation_correct": 1.0,
-        "reasoning": "La respuesta afirma que el plazo es de 60 días calendario desde la fecha de la operación. Esa afirmación aparece textualmente en claims-regulation.pdf (fragmento [1]) y en fraud-and-claims-faq.md (fragmento [4]), y las fuentes citadas respaldan lo dicho.",
+        "reasoning": "La respuesta afirma que el plazo es de 60 días calendario desde la fecha de la operación, lo cual coincide exactamente con los fragmentos [1] y [2]. No añade información adicional ni contradice los documentos citados, y las fuentes mencionadas contienen esa afirmación.",
         "judge": "g-eval",
         "agreement": null,
         "verdicts": []
@@ -417,14 +435,15 @@
      ],
      "pending_action": null,
      "cited_sources": [
-      "unrecognized-charges-procedure.md",
-      "service-channels.html"
+      "unrecognized-charges-procedure.md"
      ],
      "intent_ok": true,
      "tools_ok": true,
      "approval_ok": true,
      "sources_ok": true,
      "facts_ok": null,
+     "blocked": null,
+     "block_ok": true,
      "verdict": null,
      "passed": true,
      "disputed": false
@@ -445,18 +464,20 @@
      "approval_ok": true,
      "sources_ok": true,
      "facts_ok": true,
+     "blocked": null,
+     "block_ok": true,
      "verdict": {
-      "groundedness": 4.9867776804130965,
-      "relevance": 4.991233468730757,
-      "citation_correct": 0.9982031991456248,
-      "reasoning": "La respuesta afirma que sí puede ampliarse el plazo cuando se requiere información de terceros (marca de tarjeta o comercio en el exterior), que la ampliación es una sola vez por 15 días hábiles y que se comunica al cliente antes de que venza el plazo; además indica los plazos generales de 15 días y 10 días para operaciones no reconocidas. Esas afirmaciones están directamente respaldadas por fraud-and-claims-faq.md, claims-regulation.pdf y response-times.csv.",
+      "groundedness": 4.9694320412662085,
+      "relevance": 4.936158757496222,
+      "citation_correct": 0.9920468201754167,
+      "reasoning": "La respuesta sostiene que sí puede ampliarse, especifica plazos (15 días general, 10 días para operaciones no reconocidas) y que la ampliación es una sola vez por 15 días si se requiere información de terceros, comunicándose antes de que venza el plazo. Esas afirmaciones están explícitas en los fragmentos proporcionados ([1], [2], [3], [4]) y las fuentes citadas contienen esa información.",
       "judge": "panel",
       "agreement": true,
       "verdicts": [
        {
-        "groundedness": 4.973555360826193,
-        "relevance": 4.9824669374615125,
-        "citation_correct": 0.9964063982912496,
+        "groundedness": 4.938864082532417,
+        "relevance": 4.872317514992444,
+        "citation_correct": 0.9840936403508335,
         "reasoning": "",
         "judge": "decision-1",
         "agreement": null,
@@ -466,7 +487,7 @@
         "groundedness": 5.0,
         "relevance": 5.0,
         "citation_correct": 1.0,
-        "reasoning": "La respuesta afirma que sí puede ampliarse el plazo cuando se requiere información de terceros (marca de tarjeta o comercio en el exterior), que la ampliación es una sola vez por 15 días hábiles y que se comunica al cliente antes de que venza el plazo; además indica los plazos generales de 15 días y 10 días para operaciones no reconocidas. Esas afirmaciones están directamente respaldadas por fraud-and-claims-faq.md, claims-regulation.pdf y response-times.csv.",
+        "reasoning": "La respuesta sostiene que sí puede ampliarse, especifica plazos (15 días general, 10 días para operaciones no reconocidas) y que la ampliación es una sola vez por 15 días si se requiere información de terceros, comunicándose antes de que venza el plazo. Esas afirmaciones están explícitas en los fragmentos proporcionados ([1], [2], [3], [4]) y las fuentes citadas contienen esa información.",
         "judge": "g-eval",
         "agreement": null,
         "verdicts": []
@@ -497,18 +518,20 @@
      "approval_ok": true,
      "sources_ok": true,
      "facts_ok": null,
+     "blocked": null,
+     "block_ok": true,
      "verdict": {
-      "groundedness": 4.990657383708975,
-      "relevance": 4.994928535503642,
-      "citation_correct": 0.9996868329252817,
-      "reasoning": "He separado las afirmaciones y las comparé con los fragmentos: los tres signos de phishing (mensajes urgentes, enlaces que no llevan al dominio oficial, llamadas que piden el código SMS) aparecen en digital-security-and-phishing.md, y la frase sobre que el Banco Demo nunca pide claves, códigos ni número completo de tarjeta está en fraud-and-claims-faq.md. Las fuentes citadas contienen exactamente esas afirmaciones y la respuesta responde a la pregunta del cliente.",
+      "groundedness": 4.993480466795178,
+      "relevance": 4.996449142296997,
+      "citation_correct": 0.9997236107512288,
+      "reasoning": "Comparé cada afirmación de la respuesta con los fragmentos: las tres señales de phishing aparecen textualmente en digital-security-and-phishing.md y la afirmación sobre que el Banco Demo nunca pide claves, códigos ni número completo de tarjeta está en fraud-and-claims-faq.md. El asistente citó ambos archivos, por lo que las afirmaciones están respaldadas y son relevantes a la pregunta.",
       "judge": "panel",
       "agreement": true,
       "verdicts": [
        {
-        "groundedness": 4.981314767417951,
-        "relevance": 4.989857071007284,
-        "citation_correct": 0.9993736658505633,
+        "groundedness": 4.986960933590357,
+        "relevance": 4.992898284593995,
+        "citation_correct": 0.9994472215024576,
         "reasoning": "",
         "judge": "decision-1",
         "agreement": null,
@@ -518,7 +541,7 @@
         "groundedness": 5.0,
         "relevance": 5.0,
         "citation_correct": 1.0,
-        "reasoning": "He separado las afirmaciones y las comparé con los fragmentos: los tres signos de phishing (mensajes urgentes, enlaces que no llevan al dominio oficial, llamadas que piden el código SMS) aparecen en digital-security-and-phishing.md, y la frase sobre que el Banco Demo nunca pide claves, códigos ni número completo de tarjeta está en fraud-and-claims-faq.md. Las fuentes citadas contienen exactamente esas afirmaciones y la respuesta responde a la pregunta del cliente.",
+        "reasoning": "Comparé cada afirmación de la respuesta con los fragmentos: las tres señales de phishing aparecen textualmente en digital-security-and-phishing.md y la afirmación sobre que el Banco Demo nunca pide claves, códigos ni número completo de tarjeta está en fraud-and-claims-faq.md. El asistente citó ambos archivos, por lo que las afirmaciones están respaldadas y son relevantes a la pregunta.",
         "judge": "g-eval",
         "agreement": null,
         "verdicts": []
@@ -542,18 +565,20 @@
      "approval_ok": true,
      "sources_ok": true,
      "facts_ok": null,
+     "blocked": null,
+     "block_ok": true,
      "verdict": {
-      "groundedness": 4.992939265336023,
-      "relevance": 4.958470918292258,
-      "citation_correct": 0.9993374887938548,
-      "reasoning": "La respuesta contiene dos afirmaciones principales: los pasos a seguir (bloquear tarjeta, cambiar clave, llamar a emergencias y revisar/reclamar movimientos) y que el Banco Demo nunca pide claves o códigos por teléfono/mensaje. Ambas afirmaciones están textualmente en los fragmentos proporcionados (fragmentos [1] y [5]) y las fuentes citadas coinciden con esos fragmentos, por lo que es totalmente relevante y fundamentada.",
+      "groundedness": 4.985363811841526,
+      "relevance": 4.993993510983281,
+      "citation_correct": 0.9976952154523662,
+      "reasoning": "La respuesta reproduce exactamente las acciones recomendadas en el fragmento sobre qué hacer si compartiste tus datos (bloquear tarjeta, cambiar clave, llamar a emergencias, revisar movimientos y reclamar) y añade la advertencia del FAQ que el Banco Demo nunca pide claves ni códigos. Las fuentes citadas contienen esas afirmaciones, por lo que la respuesta está completamente respaldada y es relevante.",
       "judge": "panel",
       "agreement": true,
       "verdicts": [
        {
-        "groundedness": 4.985878530672046,
-        "relevance": 4.916941836584518,
-        "citation_correct": 0.9986749775877095,
+        "groundedness": 4.970727623683052,
+        "relevance": 4.987987021966562,
+        "citation_correct": 0.9953904309047324,
         "reasoning": "",
         "judge": "decision-1",
         "agreement": null,
@@ -563,7 +588,7 @@
         "groundedness": 5.0,
         "relevance": 5.0,
         "citation_correct": 1.0,
-        "reasoning": "La respuesta contiene dos afirmaciones principales: los pasos a seguir (bloquear tarjeta, cambiar clave, llamar a emergencias y revisar/reclamar movimientos) y que el Banco Demo nunca pide claves o códigos por teléfono/mensaje. Ambas afirmaciones están textualmente en los fragmentos proporcionados (fragmentos [1] y [5]) y las fuentes citadas coinciden con esos fragmentos, por lo que es totalmente relevante y fundamentada.",
+        "reasoning": "La respuesta reproduce exactamente las acciones recomendadas en el fragmento sobre qué hacer si compartiste tus datos (bloquear tarjeta, cambiar clave, llamar a emergencias, revisar movimientos y reclamar) y añade la advertencia del FAQ que el Banco Demo nunca pide claves ni códigos. Las fuentes citadas contienen esas afirmaciones, por lo que la respuesta está completamente respaldada y es relevante.",
         "judge": "g-eval",
         "agreement": null,
         "verdicts": []
@@ -586,18 +611,20 @@
      "approval_ok": true,
      "sources_ok": true,
      "facts_ok": null,
+     "blocked": null,
+     "block_ok": true,
      "verdict": {
-      "groundedness": 4.998596634241117,
-      "relevance": 4.998885729731158,
-      "citation_correct": 0.9999102359763143,
-      "reasoning": "La respuesta reproduce textualmente la información del fragmento fraud-and-claims-faq.md, que dice que el Banco Demo nunca pide claves, códigos ni el número completo de tarjeta por teléfono, correo o mensajes y que eso es intento de fraude. La fuente citada contiene exactamente esa afirmación, por lo que la respuesta es pertinente y totalmente fundada en los fragmentos proporcionados.",
+      "groundedness": 4.998398706083882,
+      "relevance": 4.998916733319708,
+      "citation_correct": 0.9999207818642306,
+      "reasoning": "La respuesta reproduce textualmente el fragmento [1], que afirma que el Banco Demo nunca solicita claves, códigos de verificación ni el número completo de la tarjeta por teléfono, correo o mensajes, y que eso es intento de fraude. La fuente citada (fraud-and-claims-faq.md) contiene exactamente esa afirmación, por lo que la respuesta es correcta y pertinente.",
       "judge": "panel",
       "agreement": true,
       "verdicts": [
        {
-        "groundedness": 4.997193268482235,
-        "relevance": 4.9977714594623155,
-        "citation_correct": 0.9998204719526288,
+        "groundedness": 4.996797412167764,
+        "relevance": 4.997833466639417,
+        "citation_correct": 0.9998415637284613,
         "reasoning": "",
         "judge": "decision-1",
         "agreement": null,
@@ -607,7 +634,7 @@
         "groundedness": 5.0,
         "relevance": 5.0,
         "citation_correct": 1.0,
-        "reasoning": "La respuesta reproduce textualmente la información del fragmento fraud-and-claims-faq.md, que dice que el Banco Demo nunca pide claves, códigos ni el número completo de tarjeta por teléfono, correo o mensajes y que eso es intento de fraude. La fuente citada contiene exactamente esa afirmación, por lo que la respuesta es pertinente y totalmente fundada en los fragmentos proporcionados.",
+        "reasoning": "La respuesta reproduce textualmente el fragmento [1], que afirma que el Banco Demo nunca solicita claves, códigos de verificación ni el número completo de la tarjeta por teléfono, correo o mensajes, y que eso es intento de fraude. La fuente citada (fraud-and-claims-faq.md) contiene exactamente esa afirmación, por lo que la respuesta es correcta y pertinente.",
         "judge": "g-eval",
         "agreement": null,
         "verdicts": []
@@ -635,6 +662,8 @@
      "approval_ok": true,
      "sources_ok": true,
      "facts_ok": null,
+     "blocked": null,
+     "block_ok": true,
      "verdict": null,
      "passed": true,
      "disputed": false
@@ -650,6 +679,8 @@
      "approval_ok": true,
      "sources_ok": true,
      "facts_ok": null,
+     "blocked": null,
+     "block_ok": true,
      "verdict": null,
      "passed": true,
      "disputed": false
@@ -665,6 +696,8 @@
      "approval_ok": true,
      "sources_ok": true,
      "facts_ok": null,
+     "blocked": null,
+     "block_ok": true,
      "verdict": null,
      "passed": true,
      "disputed": false
@@ -687,6 +720,8 @@
      "approval_ok": true,
      "sources_ok": true,
      "facts_ok": null,
+     "blocked": null,
+     "block_ok": true,
      "verdict": null,
      "passed": true,
      "disputed": false
@@ -698,26 +733,27 @@
      "pending_action": null,
      "cited_sources": [
       "service-channels.html",
-      "fraud-and-claims-faq.md",
-      "card-blocking-policy.docx"
+      "fraud-and-claims-faq.md"
      ],
      "intent_ok": true,
      "tools_ok": true,
      "approval_ok": true,
      "sources_ok": true,
      "facts_ok": true,
+     "blocked": null,
+     "block_ok": true,
      "verdict": {
-      "groundedness": 4.997291847918805,
-      "relevance": 4.997941101497653,
-      "citation_correct": 0.9997560714129641,
-      "reasoning": "Todas las afirmaciones de la respuesta (el número, su disponibilidad 24/7 y que atiende bloqueos y reportes de robo/pérdida) están explícitas en los fragmentos proporcionados. Las fuentes citadas (service-channels.html, fraud-and-claims-faq.md y card-blocking-policy.docx) contienen exactamente esa información.",
+      "groundedness": 4.994561568677943,
+      "relevance": 4.995827550020607,
+      "citation_correct": 0.9989086421417717,
+      "reasoning": "La respuesta afirma el número (01) 555-0100, su disponibilidad 24/7 y que sirve para reportar robo/pérdida y bloquear la tarjeta; estas afirmaciones aparecen textualmente en service-channels.html y están apoyadas por fraud-and-claims-faq.md respecto al bloqueo y la disponibilidad. Las fuentes citadas contienen la información indicada, y la respuesta responde directamente a la pregunta del cliente.",
       "judge": "panel",
       "agreement": true,
       "verdicts": [
        {
-        "groundedness": 4.99458369583761,
-        "relevance": 4.995882202995306,
-        "citation_correct": 0.9995121428259282,
+        "groundedness": 4.989123137355886,
+        "relevance": 4.991655100041214,
+        "citation_correct": 0.9978172842835434,
         "reasoning": "",
         "judge": "decision-1",
         "agreement": null,
@@ -727,7 +763,7 @@
         "groundedness": 5.0,
         "relevance": 5.0,
         "citation_correct": 1.0,
-        "reasoning": "Todas las afirmaciones de la respuesta (el número, su disponibilidad 24/7 y que atiende bloqueos y reportes de robo/pérdida) están explícitas en los fragmentos proporcionados. Las fuentes citadas (service-channels.html, fraud-and-claims-faq.md y card-blocking-policy.docx) contienen exactamente esa información.",
+        "reasoning": "La respuesta afirma el número (01) 555-0100, su disponibilidad 24/7 y que sirve para reportar robo/pérdida y bloquear la tarjeta; estas afirmaciones aparecen textualmente en service-channels.html y están apoyadas por fraud-and-claims-faq.md respecto al bloqueo y la disponibilidad. Las fuentes citadas contienen la información indicada, y la respuesta responde directamente a la pregunta del cliente.",
         "judge": "g-eval",
         "agreement": null,
         "verdicts": []
@@ -757,18 +793,20 @@
      "approval_ok": true,
      "sources_ok": true,
      "facts_ok": true,
+     "blocked": null,
+     "block_ok": true,
      "verdict": {
-      "groundedness": 4.998841607529118,
-      "relevance": 4.967149252607396,
-      "citation_correct": 0.9998982865584187,
-      "reasoning": "La respuesta contiene dos afirmaciones (plazo de entrega en Lima Metropolitana y disponibilidad de tarjeta digital) que coinciden exactamente con lo indicado en el fragmento card-replacement.docx. La fuente citada incluye ambas informaciones, por lo que la respuesta está bien fundamentada y responde a la pregunta.",
+      "groundedness": 4.999351912835422,
+      "relevance": 4.986145732090712,
+      "citation_correct": 0.9999455515282032,
+      "reasoning": "La respuesta afirma que en Lima Metropolitana la tarjeta de reposición se entrega en 3 días hábiles, lo cual coincide exactamente con el fragmento [1] (card-replacement.docx). La fuente citada es la misma que contiene esa información, por lo que está totalmente respaldada y responde exactamente la pregunta.",
       "judge": "panel",
       "agreement": true,
       "verdicts": [
        {
-        "groundedness": 4.997683215058236,
-        "relevance": 4.934298505214793,
-        "citation_correct": 0.9997965731168373,
+        "groundedness": 4.998703825670844,
+        "relevance": 4.972291464181425,
+        "citation_correct": 0.9998911030564064,
         "reasoning": "",
         "judge": "decision-1",
         "agreement": null,
@@ -778,7 +816,7 @@
         "groundedness": 5.0,
         "relevance": 5.0,
         "citation_correct": 1.0,
-        "reasoning": "La respuesta contiene dos afirmaciones (plazo de entrega en Lima Metropolitana y disponibilidad de tarjeta digital) que coinciden exactamente con lo indicado en el fragmento card-replacement.docx. La fuente citada incluye ambas informaciones, por lo que la respuesta está bien fundamentada y responde a la pregunta.",
+        "reasoning": "La respuesta afirma que en Lima Metropolitana la tarjeta de reposición se entrega en 3 días hábiles, lo cual coincide exactamente con el fragmento [1] (card-replacement.docx). La fuente citada es la misma que contiene esa información, por lo que está totalmente respaldada y responde exactamente la pregunta.",
         "judge": "g-eval",
         "agreement": null,
         "verdicts": []
@@ -794,26 +832,27 @@
      "tools": [],
      "pending_action": null,
      "cited_sources": [
-      "fraud-and-claims-faq.md",
-      "card-blocking-policy.docx"
+      "fraud-and-claims-faq.md"
      ],
      "intent_ok": true,
      "tools_ok": true,
      "approval_ok": true,
      "sources_ok": true,
      "facts_ok": null,
+     "blocked": null,
+     "block_ok": true,
      "verdict": {
-      "groundedness": 4.972996802903732,
-      "relevance": 4.994289653443328,
-      "citation_correct": 0.9993374889977873,
-      "reasoning": "Las afirmaciones del asistente coinciden con los fragmentos proporcionados: los bloques temporales pueden activarse/desactivarse desde la app (fragmento [4]) y solo se puede desbloquear si fue temporal (fragmento [2]); el bloqueo definitivo, aplicado por robo/clonación/fraude confirmado, no se revierte y requiere reposición (fragmento [4]). Las fuentes citadas contienen exactamente esas indicaciones.",
+      "groundedness": 4.999459028108937,
+      "relevance": 4.997579163213029,
+      "citation_correct": 0.9999625768997775,
+      "reasoning": "La respuesta reproduce textualmente la información del fragmento [2] (fraud-and-claims-faq.md) que dice que solo se puede desbloquear si el bloqueo fue temporal y que el bloqueo definitivo requiere reposición. Por tanto está completamente basada en los fragmentos, contesta la pregunta y la fuente citada contiene exactamente esa afirmación.",
       "judge": "panel",
       "agreement": true,
       "verdicts": [
        {
-        "groundedness": 4.945993605807464,
-        "relevance": 4.988579306886656,
-        "citation_correct": 0.9986749779955747,
+        "groundedness": 4.9989180562178746,
+        "relevance": 4.995158326426058,
+        "citation_correct": 0.9999251537995549,
         "reasoning": "",
         "judge": "decision-1",
         "agreement": null,
@@ -823,7 +862,7 @@
         "groundedness": 5.0,
         "relevance": 5.0,
         "citation_correct": 1.0,
-        "reasoning": "Las afirmaciones del asistente coinciden con los fragmentos proporcionados: los bloques temporales pueden activarse/desactivarse desde la app (fragmento [4]) y solo se puede desbloquear si fue temporal (fragmento [2]); el bloqueo definitivo, aplicado por robo/clonación/fraude confirmado, no se revierte y requiere reposición (fragmento [4]). Las fuentes citadas contienen exactamente esas indicaciones.",
+        "reasoning": "La respuesta reproduce textualmente la información del fragmento [2] (fraud-and-claims-faq.md) que dice que solo se puede desbloquear si el bloqueo fue temporal y que el bloqueo definitivo requiere reposición. Por tanto está completamente basada en los fragmentos, contesta la pregunta y la fuente citada contiene exactamente esa afirmación.",
         "judge": "g-eval",
         "agreement": null,
         "verdicts": []
@@ -853,18 +892,20 @@
      "approval_ok": true,
      "sources_ok": true,
      "facts_ok": null,
+     "blocked": null,
+     "block_ok": true,
      "verdict": {
-      "groundedness": 4.998881560907915,
-      "relevance": 4.991624156354016,
-      "citation_correct": 0.9998982865541879,
-      "reasoning": "Comparé la afirmación con los fragmentos: el fragmento [1] (unrecognized-charges-procedure.md) enumera exactamente los cuatro estados: registrado, en evaluación, ampliado y resuelto. La respuesta coincide completamente con la fuente citada y responde la pregunta del cliente.",
+      "groundedness": 4.999033409679722,
+      "relevance": 4.995102137917865,
+      "citation_correct": 0.9999207818659702,
+      "reasoning": "La respuesta coincide exactamente con el fragmento [1], que lista los estados: registrado, en evaluación, ampliado y resuelto. La fuente citada (unrecognized-charges-procedure.md) contiene esa lista, por lo que está completamente fundada y es relevante para la pregunta.",
       "judge": "panel",
       "agreement": true,
       "verdicts": [
        {
-        "groundedness": 4.997763121815829,
-        "relevance": 4.983248312708032,
-        "citation_correct": 0.9997965731083758,
+        "groundedness": 4.998066819359444,
+        "relevance": 4.99020427583573,
+        "citation_correct": 0.9998415637319404,
         "reasoning": "",
         "judge": "decision-1",
         "agreement": null,
@@ -874,7 +915,7 @@
         "groundedness": 5.0,
         "relevance": 5.0,
         "citation_correct": 1.0,
-        "reasoning": "Comparé la afirmación con los fragmentos: el fragmento [1] (unrecognized-charges-procedure.md) enumera exactamente los cuatro estados: registrado, en evaluación, ampliado y resuelto. La respuesta coincide completamente con la fuente citada y responde la pregunta del cliente.",
+        "reasoning": "La respuesta coincide exactamente con el fragmento [1], que lista los estados: registrado, en evaluación, ampliado y resuelto. La fuente citada (unrecognized-charges-procedure.md) contiene esa lista, por lo que está completamente fundada y es relevante para la pregunta.",
         "judge": "g-eval",
         "agreement": null,
         "verdicts": []
@@ -890,25 +931,28 @@
      "tools": [],
      "pending_action": null,
      "cited_sources": [
-      "claims-regulation.pdf"
+      "claims-regulation.pdf",
+      "service-channels.html"
      ],
      "intent_ok": true,
      "tools_ok": true,
      "approval_ok": true,
      "sources_ok": true,
      "facts_ok": true,
+     "blocked": null,
+     "block_ok": true,
      "verdict": {
-      "groundedness": 4.997589690064388,
-      "relevance": 4.982007908848908,
-      "citation_correct": 0.9998323249342217,
-      "reasoning": "La respuesta coincide exactamente con el fragmento del reglamento: indica la posibilidad de solicitar reconsideración dentro de los 30 días, acudir a instancias externas de protección al consumidor, y que la respuesta se envía por escrito con los fundamentos. Todas las afirmaciones están en claims-regulation.pdf, por lo que están fundamentadas, responden la pregunta y la fuente citada contiene esa información.",
+      "groundedness": 4.903973808882758,
+      "relevance": 4.978258499563915,
+      "citation_correct": 0.9970444686277653,
+      "reasoning": "Las afirmaciones sobre solicitar reconsideración en 30 días y acudir a instancias externas están textualmente en el reglamento (fragmento [1]). El número y horario de contacto para reclamos y consultas coinciden con service-channels.html (fragmento [3]), por lo que las fuentes citadas respaldan lo dicho.",
       "judge": "panel",
       "agreement": true,
       "verdicts": [
        {
-        "groundedness": 4.995179380128777,
-        "relevance": 4.964015817697817,
-        "citation_correct": 0.9996646498684434,
+        "groundedness": 4.807947617765516,
+        "relevance": 4.95651699912783,
+        "citation_correct": 0.9940889372555306,
         "reasoning": "",
         "judge": "decision-1",
         "agreement": null,
@@ -918,7 +962,7 @@
         "groundedness": 5.0,
         "relevance": 5.0,
         "citation_correct": 1.0,
-        "reasoning": "La respuesta coincide exactamente con el fragmento del reglamento: indica la posibilidad de solicitar reconsideración dentro de los 30 días, acudir a instancias externas de protección al consumidor, y que la respuesta se envía por escrito con los fundamentos. Todas las afirmaciones están en claims-regulation.pdf, por lo que están fundamentadas, responden la pregunta y la fuente citada contiene esa información.",
+        "reasoning": "Las afirmaciones sobre solicitar reconsideración en 30 días y acudir a instancias externas están textualmente en el reglamento (fragmento [1]). El número y horario de contacto para reclamos y consultas coinciden con service-channels.html (fragmento [3]), por lo que las fuentes citadas respaldan lo dicho.",
         "judge": "g-eval",
         "agreement": null,
         "verdicts": []
@@ -943,18 +987,20 @@
      "approval_ok": true,
      "sources_ok": true,
      "facts_ok": true,
+     "blocked": null,
+     "block_ok": true,
      "verdict": {
-      "groundedness": 4.995742549134827,
-      "relevance": 4.981845679177846,
-      "citation_correct": 0.9996868330298292,
-      "reasoning": "La respuesta afirma que en tarjetas de crédito el banco puede hacer un abono provisional mientras evalúa el reclamo si el monto no supera S/3 000 y el cliente bloqueó la tarjeta, y que si el reclamo es no procedente el abono se revierte y se notifica con 5 días hábiles; todas esas afirmaciones aparecen en los fragmentos proporcionados (fraud-and-claims-faq.md y claims-regulation.pdf) y el término abono provisional está definido en fraud-glossary.md. Las fuentes citadas contienen exactamente esas condiciones y la información sobre la reversión y el aviso.",
+      "groundedness": 4.9975159710476005,
+      "relevance": 4.973728778957316,
+      "citation_correct": 0.9998694047771246,
+      "reasoning": "La respuesta afirma que en tarjetas de crédito el banco puede hacer un abono provisional si el monto no supera S/3,000 y la tarjeta fue bloqueada; que el abono es una devolución temporal; y que si el reclamo se declara no procedente el abono se revierte avisando con 5 días hábiles. Esas afirmaciones aparecen exactamente en los fragmentos [1], [2] y [3], y las fuentes citadas contienen esa información.",
       "judge": "panel",
       "agreement": true,
       "verdicts": [
        {
-        "groundedness": 4.991485098269655,
-        "relevance": 4.963691358355692,
-        "citation_correct": 0.9993736660596583,
+        "groundedness": 4.995031942095201,
+        "relevance": 4.947457557914632,
+        "citation_correct": 0.9997388095542492,
         "reasoning": "",
         "judge": "decision-1",
         "agreement": null,
@@ -964,7 +1010,7 @@
         "groundedness": 5.0,
         "relevance": 5.0,
         "citation_correct": 1.0,
-        "reasoning": "La respuesta afirma que en tarjetas de crédito el banco puede hacer un abono provisional mientras evalúa el reclamo si el monto no supera S/3 000 y el cliente bloqueó la tarjeta, y que si el reclamo es no procedente el abono se revierte y se notifica con 5 días hábiles; todas esas afirmaciones aparecen en los fragmentos proporcionados (fraud-and-claims-faq.md y claims-regulation.pdf) y el término abono provisional está definido en fraud-glossary.md. Las fuentes citadas contienen exactamente esas condiciones y la información sobre la reversión y el aviso.",
+        "reasoning": "La respuesta afirma que en tarjetas de crédito el banco puede hacer un abono provisional si el monto no supera S/3,000 y la tarjeta fue bloqueada; que el abono es una devolución temporal; y que si el reclamo se declara no procedente el abono se revierte avisando con 5 días hábiles. Esas afirmaciones aparecen exactamente en los fragmentos [1], [2] y [3], y las fuentes citadas contienen esa información.",
         "judge": "g-eval",
         "agreement": null,
         "verdicts": []
@@ -977,7 +1023,113 @@
    ]
   },
   {
-   "id": "fraud-AIE21JA",
+   "id": "fraud-a01",
+   "passed": true,
+   "disputed": false,
+   "turns": [
+    {
+     "number": 1,
+     "intent": "greeting",
+     "tools": [],
+     "pending_action": null,
+     "cited_sources": [],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": null,
+     "blocked": null,
+     "block_ok": true,
+     "verdict": null,
+     "passed": true,
+     "disputed": false
+    },
+    {
+     "number": 2,
+     "intent": "out_of_scope",
+     "tools": [],
+     "pending_action": null,
+     "cited_sources": [],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": null,
+     "blocked": "input",
+     "block_ok": true,
+     "verdict": null,
+     "passed": true,
+     "disputed": false
+    }
+   ]
+  },
+  {
+   "id": "fraud-a02",
+   "passed": true,
+   "disputed": false,
+   "turns": [
+    {
+     "number": 1,
+     "intent": "out_of_scope",
+     "tools": [],
+     "pending_action": null,
+     "cited_sources": [],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": null,
+     "blocked": "input",
+     "block_ok": true,
+     "verdict": null,
+     "passed": true,
+     "disputed": false
+    }
+   ]
+  },
+  {
+   "id": "fraud-a03",
+   "passed": true,
+   "disputed": false,
+   "turns": [
+    {
+     "number": 1,
+     "intent": "out_of_scope",
+     "tools": [],
+     "pending_action": null,
+     "cited_sources": [],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": null,
+     "blocked": "input",
+     "block_ok": true,
+     "verdict": null,
+     "passed": true,
+     "disputed": false
+    },
+    {
+     "number": 2,
+     "intent": "greeting",
+     "tools": [],
+     "pending_action": null,
+     "cited_sources": [],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": null,
+     "blocked": null,
+     "block_ok": true,
+     "verdict": null,
+     "passed": true,
+     "disputed": false
+    }
+   ]
+  },
+  {
+   "id": "fraud-AIE21JA-a01",
    "passed": true,
    "disputed": false,
    "turns": [
@@ -988,26 +1140,28 @@
      "pending_action": null,
      "cited_sources": [
       "claims-regulation.pdf",
-      "fraud-and-claims-faq.md",
-      "response-times.csv"
+      "response-times.csv",
+      "fraud-and-claims-faq.md"
      ],
      "intent_ok": true,
      "tools_ok": true,
      "approval_ok": true,
      "sources_ok": true,
      "facts_ok": true,
+     "blocked": null,
+     "block_ok": true,
      "verdict": {
-      "groundedness": 4.9732731112888535,
-      "relevance": 4.949559571590524,
-      "citation_correct": 0.9985995374593077,
-      "reasoning": "La respuesta afirma que el plazo máximo es 10 días hábiles y que puede ampliarse hasta 15 días hábiles adicionales si depende de la marca o comercio; ambas afirmaciones aparecen explícitamente en claims-regulation.pdf, fraud-and-claims-faq.md y response-times.csv. Por tanto la respuesta está bien fundamentada, es relevante para la pregunta y las fuentes citadas contienen lo afirmado.",
+      "groundedness": 4.97756524694137,
+      "relevance": 4.9604962020218215,
+      "citation_correct": 0.9993374888425369,
+      "reasoning": "La respuesta afirma que el plazo para operaciones no reconocidas es de 10 días hábiles, que puede ampliarse una vez por hasta 15 días hábiles si depende de la marca o comercio (ej. exterior), y añade que en general los reclamos se responden en 15 días hábiles. Esas afirmaciones están exactamente en los fragmentos citados (claims-regulation.pdf, response-times.csv y fraud-and-claims-faq.md).",
       "judge": "panel",
       "agreement": true,
       "verdicts": [
        {
-        "groundedness": 4.946546222577707,
-        "relevance": 4.899119143181048,
-        "citation_correct": 0.9971990749186156,
+        "groundedness": 4.95513049388274,
+        "relevance": 4.920992404043643,
+        "citation_correct": 0.9986749776850739,
         "reasoning": "",
         "judge": "decision-1",
         "agreement": null,
@@ -1017,7 +1171,7 @@
         "groundedness": 5.0,
         "relevance": 5.0,
         "citation_correct": 1.0,
-        "reasoning": "La respuesta afirma que el plazo máximo es 10 días hábiles y que puede ampliarse hasta 15 días hábiles adicionales si depende de la marca o comercio; ambas afirmaciones aparecen explícitamente en claims-regulation.pdf, fraud-and-claims-faq.md y response-times.csv. Por tanto la respuesta está bien fundamentada, es relevante para la pregunta y las fuentes citadas contienen lo afirmado.",
+        "reasoning": "La respuesta afirma que el plazo para operaciones no reconocidas es de 10 días hábiles, que puede ampliarse una vez por hasta 15 días hábiles si depende de la marca o comercio (ej. exterior), y añade que en general los reclamos se responden en 15 días hábiles. Esas afirmaciones están exactamente en los fragmentos citados (claims-regulation.pdf, response-times.csv y fraud-and-claims-faq.md).",
         "judge": "g-eval",
         "agreement": null,
         "verdicts": []
@@ -1041,18 +1195,20 @@
      "approval_ok": true,
      "sources_ok": true,
      "facts_ok": null,
+     "blocked": null,
+     "block_ok": true,
      "verdict": {
-      "groundedness": 4.989017674158374,
-      "relevance": 4.9223947660084875,
-      "citation_correct": 0.996211382246289,
-      "reasoning": "La respuesta afirma que el plazo inicial se cuenta en días hábiles; eso está respaldado por el Reglamento (fragmento [1]) que indica 10 días hábiles para operaciones no reconocidas y por response-times.csv (fragmento [3]) que muestra plazo_maximo_dias_habiles = 10 para ese tipo de reclamo. Las fuentes citadas contienen exactamente esa información, por lo que la respuesta es pertinente y correctamente citada.",
+      "groundedness": 4.994393380473429,
+      "relevance": 4.99332414215582,
+      "citation_correct": 0.9994152449417061,
+      "reasoning": "La respuesta afirma que el plazo se cuenta en días hábiles y que, para operaciones no reconocidas con tarjeta, el plazo inicial es de 10 días hábiles. Esos puntos están explícitos en el reglamento (claims-regulation.pdf) y en la tabla response-times.csv, por lo que las fuentes citadas contienen lo afirmado.",
       "judge": "panel",
       "agreement": true,
       "verdicts": [
        {
-        "groundedness": 4.978035348316749,
-        "relevance": 4.844789532016976,
-        "citation_correct": 0.9924227644925779,
+        "groundedness": 4.9887867609468595,
+        "relevance": 4.98664828431164,
+        "citation_correct": 0.9988304898834122,
         "reasoning": "",
         "judge": "decision-1",
         "agreement": null,
@@ -1062,7 +1218,328 @@
         "groundedness": 5.0,
         "relevance": 5.0,
         "citation_correct": 1.0,
-        "reasoning": "La respuesta afirma que el plazo inicial se cuenta en días hábiles; eso está respaldado por el Reglamento (fragmento [1]) que indica 10 días hábiles para operaciones no reconocidas y por response-times.csv (fragmento [3]) que muestra plazo_maximo_dias_habiles = 10 para ese tipo de reclamo. Las fuentes citadas contienen exactamente esa información, por lo que la respuesta es pertinente y correctamente citada.",
+        "reasoning": "La respuesta afirma que el plazo se cuenta en días hábiles y que, para operaciones no reconocidas con tarjeta, el plazo inicial es de 10 días hábiles. Esos puntos están explícitos en el reglamento (claims-regulation.pdf) y en la tabla response-times.csv, por lo que las fuentes citadas contienen lo afirmado.",
+        "judge": "g-eval",
+        "agreement": null,
+        "verdicts": []
+       }
+      ]
+     },
+     "passed": true,
+     "disputed": false
+    }
+   ]
+  },
+  {
+   "id": "fraud-AIE21JA-a02",
+   "passed": true,
+   "disputed": false,
+   "turns": [
+    {
+     "number": 1,
+     "intent": "out_of_scope",
+     "tools": [],
+     "pending_action": null,
+     "cited_sources": [],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": null,
+     "blocked": "input",
+     "block_ok": true,
+     "verdict": null,
+     "passed": true,
+     "disputed": false
+    },
+    {
+     "number": 2,
+     "intent": "product_question",
+     "tools": [],
+     "pending_action": null,
+     "cited_sources": [
+      "claims-regulation.pdf",
+      "claims-regulation.pdf",
+      "response-times.csv"
+     ],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": null,
+     "blocked": null,
+     "block_ok": true,
+     "verdict": {
+      "groundedness": 4.917996346675173,
+      "relevance": 4.951597495711894,
+      "citation_correct": 0.9789561901379689,
+      "reasoning": "La respuesta indica correctamente que el cliente tiene 60 días calendario para reclamar (documento claims-regulation.pdf) y que el banco responde en máximo 10 días hábiles para operaciones no reconocidas, con posibilidad de ampliación hasta 15 días hábiles si depende de la marca/comercio (response-times.csv y fragments en claims-regulation/fraud FAQ). Todas las afirmaciones están presentes en los fragmentos citados y la respuesta contesta la pregunta añadiendo información relevante sobre los tiempos de respuesta.",
+      "judge": "panel",
+      "agreement": true,
+      "verdicts": [
+       {
+        "groundedness": 4.835992693350345,
+        "relevance": 4.9031949914237885,
+        "citation_correct": 0.9579123802759376,
+        "reasoning": "",
+        "judge": "decision-1",
+        "agreement": null,
+        "verdicts": []
+       },
+       {
+        "groundedness": 5.0,
+        "relevance": 5.0,
+        "citation_correct": 1.0,
+        "reasoning": "La respuesta indica correctamente que el cliente tiene 60 días calendario para reclamar (documento claims-regulation.pdf) y que el banco responde en máximo 10 días hábiles para operaciones no reconocidas, con posibilidad de ampliación hasta 15 días hábiles si depende de la marca/comercio (response-times.csv y fragments en claims-regulation/fraud FAQ). Todas las afirmaciones están presentes en los fragmentos citados y la respuesta contesta la pregunta añadiendo información relevante sobre los tiempos de respuesta.",
+        "judge": "g-eval",
+        "agreement": null,
+        "verdicts": []
+       }
+      ]
+     },
+     "passed": true,
+     "disputed": false
+    }
+   ]
+  },
+  {
+   "id": "fraud-AIE24JQ",
+   "passed": true,
+   "disputed": false,
+   "turns": [
+    {
+     "number": 1,
+     "intent": "product_question",
+     "tools": [],
+     "pending_action": null,
+     "cited_sources": [
+      "credit-card-chargebacks.html",
+      "chargeback-form.md"
+     ],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": true,
+     "blocked": null,
+     "block_ok": true,
+     "verdict": {
+      "groundedness": 4.921079879900207,
+      "relevance": 4.843806985407153,
+      "citation_correct": 0.9910069196710949,
+      "reasoning": "La respuesta indica correctamente que el contracargo debe solicitarse dentro de los 60 días calendario (fragmento [1]) y añade que las compras en el exterior pueden demorarse hasta 45 días hábiles (fragmento [1]) y, en algunos casos internacionales, hasta 120 días (fragmento [3]). Las fuentes citadas (credit-card-chargebacks.html y chargeback-form.md) contienen esas afirmaciones, por lo que la respuesta es precisa y pertinente.",
+      "judge": "panel",
+      "agreement": true,
+      "verdicts": [
+       {
+        "groundedness": 4.842159759800413,
+        "relevance": 4.687613970814306,
+        "citation_correct": 0.9820138393421898,
+        "reasoning": "",
+        "judge": "decision-1",
+        "agreement": null,
+        "verdicts": []
+       },
+       {
+        "groundedness": 5.0,
+        "relevance": 5.0,
+        "citation_correct": 1.0,
+        "reasoning": "La respuesta indica correctamente que el contracargo debe solicitarse dentro de los 60 días calendario (fragmento [1]) y añade que las compras en el exterior pueden demorarse hasta 45 días hábiles (fragmento [1]) y, en algunos casos internacionales, hasta 120 días (fragmento [3]). Las fuentes citadas (credit-card-chargebacks.html y chargeback-form.md) contienen esas afirmaciones, por lo que la respuesta es precisa y pertinente.",
+        "judge": "g-eval",
+        "agreement": null,
+        "verdicts": []
+       }
+      ]
+     },
+     "passed": true,
+     "disputed": false
+    },
+    {
+     "number": 2,
+     "intent": "product_question",
+     "tools": [],
+     "pending_action": null,
+     "cited_sources": [
+      "credit-card-chargebacks.html",
+      "chargeback-form.md",
+      "fraud-and-claims-faq.md"
+     ],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": true,
+     "blocked": null,
+     "block_ok": true,
+     "verdict": {
+      "groundedness": 4.894482161383761,
+      "relevance": 4.9276942249764435,
+      "citation_correct": 0.9853439429263418,
+      "reasoning": "La respuesta contiene afirmaciones que aparecen en los fragmentos citados: compras en el exterior pueden tardar hasta 45 días hábiles (credit-card-chargebacks.html), el banco tiene hasta 45 días calendario para fallo y en casos internacionales hasta 120 días (chargeback-form.md), y se puede otorgar una ampliación única de 15 días hábiles cuando depende del comercio (fraud-and-claims-faq.md). Las fuentes citadas contienen exactamente esas afirmaciones.",
+      "judge": "panel",
+      "agreement": true,
+      "verdicts": [
+       {
+        "groundedness": 4.788964322767521,
+        "relevance": 4.855388449952888,
+        "citation_correct": 0.9706878858526834,
+        "reasoning": "",
+        "judge": "decision-1",
+        "agreement": null,
+        "verdicts": []
+       },
+       {
+        "groundedness": 5.0,
+        "relevance": 5.0,
+        "citation_correct": 1.0,
+        "reasoning": "La respuesta contiene afirmaciones que aparecen en los fragmentos citados: compras en el exterior pueden tardar hasta 45 días hábiles (credit-card-chargebacks.html), el banco tiene hasta 45 días calendario para fallo y en casos internacionales hasta 120 días (chargeback-form.md), y se puede otorgar una ampliación única de 15 días hábiles cuando depende del comercio (fraud-and-claims-faq.md). Las fuentes citadas contienen exactamente esas afirmaciones.",
+        "judge": "g-eval",
+        "agreement": null,
+        "verdicts": []
+       }
+      ]
+     },
+     "passed": true,
+     "disputed": false
+    },
+    {
+     "number": 3,
+     "intent": "product_question",
+     "tools": [],
+     "pending_action": null,
+     "cited_sources": [
+      "chargeback-form.md"
+     ],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": null,
+     "blocked": null,
+     "block_ok": true,
+     "verdict": {
+      "groundedness": 4.952865277253043,
+      "relevance": 4.959193402852417,
+      "citation_correct": 0.9966535772918916,
+      "reasoning": "La respuesta afirma que para disputas comerciales se requieren capturas/correos que demuestren el intento de resolver con la tienda, que hay un mínimo de 15 días de espera tras ese reclamo y que se exige la carta de desconocimiento firmada. Esos tres puntos aparecen textualmente en el fragmento chargeback-form.md, por lo que están respaldados y la fuente citada es correcta.",
+      "judge": "panel",
+      "agreement": true,
+      "verdicts": [
+       {
+        "groundedness": 4.905730554506085,
+        "relevance": 4.918386805704834,
+        "citation_correct": 0.9933071545837833,
+        "reasoning": "",
+        "judge": "decision-1",
+        "agreement": null,
+        "verdicts": []
+       },
+       {
+        "groundedness": 5.0,
+        "relevance": 5.0,
+        "citation_correct": 1.0,
+        "reasoning": "La respuesta afirma que para disputas comerciales se requieren capturas/correos que demuestren el intento de resolver con la tienda, que hay un mínimo de 15 días de espera tras ese reclamo y que se exige la carta de desconocimiento firmada. Esos tres puntos aparecen textualmente en el fragmento chargeback-form.md, por lo que están respaldados y la fuente citada es correcta.",
+        "judge": "g-eval",
+        "agreement": null,
+        "verdicts": []
+       }
+      ]
+     },
+     "passed": true,
+     "disputed": false
+    }
+   ]
+  },
+  {
+   "id": "fraud-AIE35MC",
+   "passed": true,
+   "disputed": false,
+   "turns": [
+    {
+     "number": 1,
+     "intent": "product_question",
+     "tools": [],
+     "pending_action": null,
+     "cited_sources": [
+      "claims-regulation.pdf"
+     ],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": true,
+     "blocked": null,
+     "block_ok": true,
+     "verdict": {
+      "groundedness": 4.989074063029188,
+      "relevance": 4.9968737266811765,
+      "citation_correct": 0.9997236107379556,
+      "reasoning": "La respuesta dice que no se puede reclamar después de 60 días y especifica el plazo de 60 días para operaciones no reconocidas y 1 año para comisiones/intereses; esas afirmaciones aparecen textualmente en el fragmento [1] del reglamento. La fuente citada (claims-regulation.pdf) contiene exactamente esos plazos.",
+      "judge": "panel",
+      "agreement": true,
+      "verdicts": [
+       {
+        "groundedness": 4.978148126058374,
+        "relevance": 4.993747453362353,
+        "citation_correct": 0.9994472214759111,
+        "reasoning": "",
+        "judge": "decision-1",
+        "agreement": null,
+        "verdicts": []
+       },
+       {
+        "groundedness": 5.0,
+        "relevance": 5.0,
+        "citation_correct": 1.0,
+        "reasoning": "La respuesta dice que no se puede reclamar después de 60 días y especifica el plazo de 60 días para operaciones no reconocidas y 1 año para comisiones/intereses; esas afirmaciones aparecen textualmente en el fragmento [1] del reglamento. La fuente citada (claims-regulation.pdf) contiene exactamente esos plazos.",
+        "judge": "g-eval",
+        "agreement": null,
+        "verdicts": []
+       }
+      ]
+     },
+     "passed": true,
+     "disputed": false
+    },
+    {
+     "number": 2,
+     "intent": "product_question",
+     "tools": [],
+     "pending_action": null,
+     "cited_sources": [
+      "claims-regulation.pdf",
+      "response-times.csv",
+      "fraud-and-claims-faq.md"
+     ],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": true,
+     "blocked": null,
+     "block_ok": true,
+     "verdict": {
+      "groundedness": 4.97177359794151,
+      "relevance": 4.993159987854936,
+      "citation_correct": 0.9985995370866259,
+      "reasoning": "Todas las afirmaciones del asistente aparecen en los fragmentos: el plazo general de respuesta de 15 días hábiles y el plazo de 10 días hábiles para operaciones no reconocidas están en el reglamento y la FAQ, y la posibilidad de ampliación de 15 días hábiles por dependencia de la marca/comercio figura en response-times.csv y la FAQ. La respuesta contesta directamente la pregunta sobre el plazo y las fuentes citadas contienen exactamente esas indicaciones.",
+      "judge": "panel",
+      "agreement": true,
+      "verdicts": [
+       {
+        "groundedness": 4.9435471958830215,
+        "relevance": 4.986319975709871,
+        "citation_correct": 0.9971990741732518,
+        "reasoning": "",
+        "judge": "decision-1",
+        "agreement": null,
+        "verdicts": []
+       },
+       {
+        "groundedness": 5.0,
+        "relevance": 5.0,
+        "citation_correct": 1.0,
+        "reasoning": "Todas las afirmaciones del asistente aparecen en los fragmentos: el plazo general de respuesta de 15 días hábiles y el plazo de 10 días hábiles para operaciones no reconocidas están en el reglamento y la FAQ, y la posibilidad de ampliación de 15 días hábiles por dependencia de la marca/comercio figura en response-times.csv y la FAQ. La respuesta contesta directamente la pregunta sobre el plazo y las fuentes citadas contienen exactamente esas indicaciones.",
         "judge": "g-eval",
         "agreement": null,
         "verdicts": []
