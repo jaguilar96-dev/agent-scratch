@@ -433,9 +433,10 @@ Las dos primeras filas corresponden a `data/eval/fraud-conversations-20261207-09
 
 | Momento | Evidencia |
 |---|---|
-| Antes de subir el reporte | Falta la salida histórica de `uv run eval --check` del capitán. |
-| Job `evaluate` del PR a `main` | GitHub Actions registró `success`. Falta la última línea literal del log. [Ver job evaluate](https://github.com/jaguilar96-dev/agent-scratch/actions/runs/47868936234/job/146803268981) |
-| Verificación local con el reporte final | `ok: el reporte de fraud corresponde al código y pasa el umbral (100%)` |
+| Antes de subir el reporte | ok: el reporte de fraud corresponde al código y pasa el umbral (100%). |
+| Job `evaluate` del PR a `main` (paso 11) | Installed 124 packages in 63ms
+ok: el reporte de fraud corresponde al código y pasa el umbral (100%) La última línea literal es: Cleaning up orphan processes
+Warning: Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, astral-sh/setup-uv@v6. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/ La evidencia del JOB evaluate en: https://github.com/jaguilar96-dev/agent-scratch/actions/runs/47868936234/job/146803268981?pr=61 |
 
 ### ¿Cambiaste el umbral, el agente o la prueba? ¿Por qué?
 
