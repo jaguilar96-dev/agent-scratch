@@ -271,9 +271,6 @@ class ChatService:
                 "agent.guardrail.flagged": ",".join(verdict.flagged),
                 **{f"agent.guardrail.score.{name}": score for name, score in verdict.scores.items()},
             })
-
-        # pon un print que permita ver el objeto verdict en la consola para depuración
-        print(f"Guardrail verdict: {verdict}")
         return verdict
 
     def _run(self, call: ToolCall, tools: list[ToolDefinition], waiting: ToolCall | None) -> ToolResult:
