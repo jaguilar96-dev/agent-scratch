@@ -28,9 +28,9 @@ def test_agent_does_not_start_with_an_empty_knowledge_base(tmp_path):
 
 def test_a_local_mcp_that_is_down_asks_to_start_the_mock():
     with pytest.raises(RuntimeError, match="Levanta el mock"):
-        build_tools(McpSettings(_env_file=None, url="http://127.0.0.1:9/mcp"), "fees")
+        build_tools(McpSettings(_env_file=None, url="http://127.0.0.1:9/mcp", scope=""), "fees")
 
 
 def test_a_remote_mcp_without_scope_asks_for_mcp_scope():
     with pytest.raises(RuntimeError, match="falta MCP_SCOPE"):
-        build_tools(McpSettings(_env_file=None, url="http://mcp.invalid/mcp"), "fees")
+        build_tools(McpSettings(_env_file=None, url="http://mcp.invalid/mcp", scope=""), "fees")
