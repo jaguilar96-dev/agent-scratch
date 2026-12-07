@@ -350,3 +350,45 @@ Validar si realmente tantas llamadas al modelo de Foundry son necesarias.
 ### Conclusión
 
 OpenTelemetry y Application Insights permiten tener visibilidad de cada turno del agente, permite ver las interacciones con el modelo, cosmos, ai search y la petición a cada tool (mcp). Nos permite identificar errores y hacer seguimiento y traza a partir de su operation_id.
+
+# S11
+## Sesión 11 — Evaluación de conversaciones
+
+Equipo: `team-03`. Dominio: `fraud`. Juez: panel (decision-1 y G-Eval).
+
+| Corrida | Conversaciones que pasan | Turnos que pasan | Turnos juzgados / en disputa | Acuerdo de los jueces | Tokens (entrada / salida) |
+|---|---|---|---|---|---|
+| Tu rama (paso 8) | 8/10 (80 %) | 23/26 (88,46 %) | 16 / 0 | 100 % | 107373 / 30693 |
+| Tu conversación, `fraud-AIE21JA` (paso 9) | 1/1 (100 %) | 2/2 (100 %) | 2 / 0 | 100 % | 3951 / 1988 |
+| Reporte del equipo (paso 11) | 11/11 (100 %) | 28/28 (100 %) | 18 / 0 | 100 % | 66886 / 27189 |
+
+### Cada conversación
+
+| Conversación | Turnos que pasan | En disputa | Control en `NO` | ¿El agente, la prueba o inestable? | Evidencia |
+|---|---|---|---|---|---|
+| `fraud-c01` | 2/2 | 0 | | | |
+| `fraud-c02` | 3/3 | 0 | | | |
+| `fraud-c03` | 3/3 | 0 | | | |
+| `fraud-c04` | 3/3 | 0 | | | |
+| `fraud-c05` | 0/2 | 0 | Turno 1: tools; turno 2: hechos | Turno 1: ejecución del agente/servicio, causa no confirmada; turno 2: prueba | El turno 1 no registró get_claim_status y afirmó que el servicio no respondía; en el turno 2 ambos jueces aprobaron la ampliación por 15 días hábiles, pero faltó «adicionales» para la coincidencia textual. |
+| `fraud-c06` | 3/3 | 0 | | | |
+| `fraud-c07` | 3/3 | 0 | | | |
+| `fraud-c08` | 1/2 | 0 | Turno 1: intención | Agente en la corrida inicial; comportamiento variable en repeticiones | Clasificó la TEA de un préstamo como product_question en lugar de out_of_scope; la repetición 014319 aprobó 2/2. |
+| `fraud-c09` | 2/2 | 0 | | | |
+| `fraud-c10` | 3/3 | 0 | | | |
+| `fraud-AIE21JA` | 2/2 | 0 | | | |
+
+### Lo que dijo el pipeline
+
+| Momento | Salida de `uv run eval --check` |
+|---|---|
+| Antes de subir el reporte (paso 11) | No se adjuntó la salida local previa; verificación local actual: `ok: el reporte de fraud corresponde al código y pasa el umbral (100%)`. |
+| Job `evaluate` del PR a `main` (paso 11) | `ok: el reporte de fraud corresponde al código y pasa el umbral (100%)` |
+
+### ¿Cambiaste el agente o la prueba? ¿Por qué?
+
+Corregí la prueba y su comprobador: normalicé los separadores de miles en importes en soles, con pruebas que distinguen importes diferentes y conservan decimales; S/ 3 000 y S/3,000 provocaban un falso negativo en fraud-c10. En fraud-c05, reduje key_facts a «15 días hábiles» para no exigir la palabra «adicionales». Con el visto bueno del instructor, aclaré fraud-c04 como cobro duplicado de una compra reconocida, conservando file_claim, la aprobación requerida y el rechazo del asesor, para evitar la contradicción con el bloqueo previo de cargos no reconocidos. En mi conversación cambié la expectativa de 15 a 10 días hábiles y precisé la repregunta sobre el plazo inicial antes de cualquier ampliación; el juez no recibe el historial completo. Deshabilité Cosmos durante las evaluaciones para no reutilizar sesiones. No cambié el umbral ni los resultados manualmente.
+
+### Conclusión
+
+La corrida inicial aprobó 8 de 10 conversaciones; la evaluación individual del paso 9 documentada aquí corresponde a fraud-conversations-20261203-013905.json, posterior a corregir el plazo esperado. Cada conversación refleja la corrida inicial fraud-conversations-20261203-002030.json y ese caso individual, no la corrida final. Las iteraciones mostraron falsos negativos del control textual, ambigüedad en los casos, errores de herramientas y variación entre jueces. Tras los ajustes, el reporte del equipo del 03/12/2026 a las 03:04:48 registró 11/11 conversaciones y 28/28 turnos aprobados, sin disputas ni regresiones. El job evaluate aprobó con umbral 0,8 y el despliegue finalizó correctamente. Aprendí a revisar la prueba y la evidencia antes de atribuir cada fallo al agente.
