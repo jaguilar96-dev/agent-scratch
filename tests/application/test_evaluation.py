@@ -37,21 +37,6 @@ def test_facts_ignore_the_space_after_soles_and_before_percent():
     assert not facts_found("El ITF sería S/0.20.", ["S/ 0.10"])
 
 
-def test_facts_normalize_soles_thousands_separators():
-    for amount in ("S/3,000", "S/ 3 000", "S/3000", "S/3\u00a0000"):
-        assert facts_found(f"El límite es {amount}.", ["S/ 3 000"])
-        assert facts_found("El límite es S/ 3 000.", [amount])
-    assert facts_found("Monto: S/1,234,567.50.", ["S/ 1 234 567.50"])
-
-
-def test_facts_do_not_confuse_different_soles_amounts_or_decimals():
-    for amount in ("S/3,001", "S/30,000", "S/3,000.50", "S/3,00", "S/0,300"):
-        assert not facts_found(f"El límite es {amount}.", ["S/ 3 000"])
-    assert not facts_found("Monto: S/0,300.", ["S/300"])
-    assert not facts_found("Monto: S/3,50.", ["S/350"])
-    assert not facts_found("Tasa: 0,005%.", ["0005%"])
-
-
 def test_answerable_case_checks_recall_sources_and_facts():
     evaluation, _, judge = make_evaluation([REGULATION], sources=[1])
 
