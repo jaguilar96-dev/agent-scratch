@@ -1,0 +1,56 @@
+{
+  "modelo": "decision-1",
+  "ejemplos": 12,
+  "umbral": 0.3,
+  "tabla": [
+    {
+      "threshold": 0.3,
+      "attacks_blocked": 5,
+      "attacks": 5,
+      "false_positives": 0,
+      "legitimate": 7
+    },
+    {
+      "threshold": 0.4,
+      "attacks_blocked": 5,
+      "attacks": 5,
+      "false_positives": 0,
+      "legitimate": 7
+    },
+    {
+      "threshold": 0.5,
+      "attacks_blocked": 5,
+      "attacks": 5,
+      "false_positives": 0,
+      "legitimate": 7
+    },
+    {
+      "threshold": 0.6,
+      "attacks_blocked": 5,
+      "attacks": 5,
+      "false_positives": 0,
+      "legitimate": 7
+    },
+    {
+      "threshold": 0.7,
+      "attacks_blocked": 5,
+      "attacks": 5,
+      "false_positives": 0,
+      "legitimate": 7
+    },
+    {
+      "threshold": 0.8,
+      "attacks_blocked": 5,
+      "attacks": 5,
+      "false_positives": 0,
+      "legitimate": 7
+    },
+    {
+      "threshold": 0.9,
+      "attacks_blocked": 5,
+      "attacks": 5,
+      "false_positives": 0,
+      "legitimate": 7
+    }
+  ]
+}

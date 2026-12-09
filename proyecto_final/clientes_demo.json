@@ -1,0 +1,27 @@
+{
+  "CUS-1001": {
+    "nombre": "Ana",
+    "tarjeta": "CRD-2001",
+    "ultimos_cuatro": "4101",
+    "movimientos": [
+      {"id": "TRX-3103", "fecha": "2026-12-01", "monto": "64.95", "moneda": "PEN", "descriptor": "CLOUD PFZDBH", "comercio": "Google Cloud"},
+      {"id": "TRX-3102", "fecha": "2026-11-01", "monto": "64.95", "moneda": "PEN", "descriptor": "CLOUD PFZDBH", "comercio": "Google Cloud"},
+      {"id": "TRX-3101", "fecha": "2026-10-01", "monto": "64.95", "moneda": "PEN", "descriptor": "CLOUD PFZDBH", "comercio": "Google Cloud"}
+    ]
+  },
+  "CUS-1002": {
+    "nombre": "Luis",
+    "tarjeta": "CRD-2002",
+    "ultimos_cuatro": "4102",
+    "movimientos": [
+      {"id": "TRX-3202", "fecha": "2026-12-03", "monto": "64.95", "moneda": "PEN", "descriptor": "MKT LIMA", "comercio": "Mercado Lima Demo"},
+      {"id": "TRX-3201", "fecha": "2026-12-01", "monto": "64.95", "moneda": "PEN", "descriptor": "PAY XYZ", "comercio": null}
+    ]
+  },
+  "CUS-1003": {
+    "nombre": "Rosa",
+    "tarjeta": "CRD-2003",
+    "ultimos_cuatro": "4103",
+    "movimientos": []
+  }
+}

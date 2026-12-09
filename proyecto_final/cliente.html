@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>iO · Consulta de consumos</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f2fa;color:#261740;font:16px/1.5 Inter,system-ui,sans-serif}main{max-width:800px;margin:4vh auto;padding:0 16px}article{background:white;border:1px solid #ded8ed;border-radius:24px;overflow:hidden;box-shadow:0 10px 50px #2617400b}header{background:#352251;color:white;padding:24px 30px;display:flex;align-items:center;gap:16px}strong{font-size:34px;letter-spacing:-3px}h1{font-size:21px;margin:0}.controls,form{padding:16px 24px;background:#fbfaff}.controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap}select,input,button{font:inherit;border-radius:10px;padding:10px;border:1px solid #c7bed4}button{background:#553384;color:#fff;cursor:pointer;padding-inline:18px}button:disabled{opacity:.5}#chat{height:50vh;min-height:220px;overflow:auto;padding:20px;display:flex;flex-direction:column;gap:14px}.turno{padding:12px 16px;background:#f2eff7;border-radius:14px;align-self:flex-start;max-width:100%;overflow-wrap:anywhere}.propio{align-self:flex-end;background:#e1d9fa}.turno p{margin:0}form{display:flex;gap:8px}input{min-width:0;flex:1}#estado{min-height:25px;margin:6px 24px;color:#60397c}ul{padding-left:20px;margin:6px 0}.titulo{font-size:14px;font-weight:650;margin-top:8px}label{font-weight:600}
+</style>
+<main><article><header><strong>iO</strong><h1>Consulta de consumos</h1></header>
+<div class="controls"><label for="cliente">Cliente de prueba</label><select id="cliente"></select></div>
+<div id="chat" role="log" aria-live="polite"></div><div id="estado" role="status"></div>
+<form><input id="texto" aria-label="Tu mensaje" placeholder="Escribe sobre el consumo…" maxlength="2000" required autocomplete="off"><button disabled>Enviar</button></form></article></main>
+<script>
+const el=id=>document.getElementById(id);
+const cliente=el('cliente'),chat=el('chat'),texto=el('texto'),estado=el('estado'),btn=document.querySelector('button');
+let sesion;
+async function api(url,body){
+  const r=await fetch(url,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{});
+  const data=await r.json();
+  if(!r.ok)throw Error(typeof data.detail==='string'?data.detail:'Revisa los datos e inténtalo de nuevo.');
+  return data;
+}
+function escribir(mensaje,propio=false){
+  const caja=document.createElement('div');caja.className=propio?'turno propio':'turno';
+  const p=document.createElement('p');p.textContent=mensaje;caja.append(p);chat.append(caja);chat.scrollTop=chat.scrollHeight;return caja;
+}
+function filas(caja,titulo,movs){
+  if(!movs?.length)return;
+  const h=document.createElement('div');h.className='titulo';h.textContent=titulo;const ul=document.createElement('ul');
+  for(const m of movs){const li=document.createElement('li');li.textContent=[m.fecha,m.moneda+' '+m.monto,m.descriptor,m.comercio||'Comercio sin identificar'].join(' · ');ul.append(li);}
+  caja.append(h,ul);chat.scrollTop=chat.scrollHeight;
+}
+async function iniciar(){
+  cliente.disabled=true;btn.disabled=true;sesion=null;chat.replaceChildren();texto.value='';estado.textContent='';
+  try{sesion=(await api('/api/sesiones',{cliente:cliente.value})).sesion;
+    escribir('¿Qué consumo quieres revisar? Puedes empezar con el importe que aparece en tu aviso.');}
+  catch(e){estado.textContent=e.message;}
+  finally{cliente.disabled=false;btn.disabled=!sesion;}
+}
+cliente.onchange=iniciar;
+document.querySelector('form').onsubmit=async ev=>{
+  ev.preventDefault();const mensaje=texto.value.trim();if(!mensaje||btn.disabled)return;
+  btn.disabled=true;cliente.disabled=true;texto.disabled=true;estado.textContent='Consultando…';
+  escribir(mensaje,true);texto.value='';
+  try{const r=await api('/api/sesiones/'+sesion+'/mensajes',{texto:mensaje});
+    const caja=escribir(r.respuesta);filas(caja,'Movimientos encontrados',r.resultado?.coincidencias);
+    filas(caja,'Anteriores del mismo comercio',r.resultado?.anteriores_del_comercio);estado.textContent='';
+  }catch(e){estado.textContent=e.message;texto.value=mensaje;}
+  finally{btn.disabled=false;cliente.disabled=false;texto.disabled=false;texto.focus();}
+};
+(async()=>{try{for(const c of await api('/api/clientes'))cliente.add(new Option(c.nombre+' · •••• '+c.tarjeta,c.id));await iniciar();}
+catch(e){estado.textContent=e.message;}})();
+</script></html>
