@@ -1,5 +1,7 @@
+from dataclasses import dataclass
+from datetime import datetime
 from enum import StrEnum
-from typing import Annotated, Any, Self
+from typing import Annotated, Any, Literal, Self
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
@@ -7,6 +9,27 @@ from agent.domain.guardrail import GuardLayer
 from agent.domain.knowledge import Citation, SearchHit
 
 Message = dict[str, Any]  # formato OpenAI; desde S6 también el pedido de tools del modelo y role "tool"
+
+
+@dataclass(frozen=True)
+class ConversationSummary:
+    id: str
+    title: str
+    updated_at: datetime
+
+
+@dataclass(frozen=True)
+class Conversation:
+    summary: ConversationSummary
+    messages: list[Message]
+
+
+NEW_CONVERSATION_TITLE = "Nueva conversación"
+
+
+def decision_already_recorded(history: list[Message], messages: list[Message]) -> bool:
+    action_id = messages[0].get("resolved_action_id") if messages else None
+    return action_id is not None and any(message.get("resolved_action_id") == action_id for message in history)
 
 
 class Intent(StrEnum):
@@ -121,6 +144,13 @@ class ToolResult(BaseModel):
     call: ToolCall
     status: ToolStatus
     content: str
+
+
+class ActionOutcome(BaseModel):
+    decision: Decision
+    call: ToolCall
+    execution_status: Literal["unconfirmed", "ok", "error"] | None
+    execution_result: str | None
 
 
 class ToolRequest(BaseModel):

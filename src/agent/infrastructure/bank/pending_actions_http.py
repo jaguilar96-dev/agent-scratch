@@ -1,15 +1,16 @@
 """Adaptador HTTP para las acciones que revisa el asesor."""
 
-from urllib.parse import quote
+from urllib.parse import quote, urlencode
 
 import httpx
 from pydantic import TypeAdapter
 
 from agent.domain.errors import AgentError, ErrorKind
-from agent.domain.models import Decision, ToolCall, ToolResult
+from agent.domain.models import ActionOutcome, Decision, ToolCall, ToolResult
 from agent.infrastructure.config.settings import BankSettings
 
 PENDING_CALL = TypeAdapter(ToolCall | None)
+ACTION_OUTCOME = TypeAdapter(ActionOutcome | None)
 SAVED = TypeAdapter(bool)
 
 
@@ -31,8 +32,16 @@ class HttpPendingActions:
         response = self._request("POST", session_id, "/decision", {"action_id": action_id, "decision": decision.value})
         return self._parse(PENDING_CALL, response)
 
-    def record_result(self, session_id: str, result: ToolResult) -> None:
-        self._request("POST", session_id, "/result", result.model_dump(mode="json"))
+    def outcome(self, session_id: str, action_id: str) -> ActionOutcome | None:
+        query = urlencode({"action_id": action_id})
+        response = self._request("GET", session_id, f"/decision?{query}")
+        return self._parse(ACTION_OUTCOME, response)
+
+    def record_result(self, session_id: str, result: ToolResult, *, confirmed: bool = True) -> None:
+        payload = result.model_dump(mode="json")
+        if not confirmed:
+            payload["confirmed"] = False
+        self._request("POST", session_id, "/result", payload)
 
     def _request(self, method: str, session_id: str, suffix: str = "", payload: dict | None = None) -> httpx.Response:
         path = f"/sessions/{quote(session_id, safe='')}/pending-actions{suffix}"

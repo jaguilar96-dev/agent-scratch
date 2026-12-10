@@ -4,7 +4,7 @@ from collections.abc import Iterator
 from contextlib import closing, contextmanager
 from pathlib import Path
 
-from agent.domain.models import Decision, ToolCall, ToolResult
+from agent.domain.models import ActionOutcome, Decision, ToolCall, ToolResult
 
 
 class PendingActionStore:
@@ -38,12 +38,25 @@ class PendingActionStore:
             row = updated.fetchone()
         return _tool_call(row) if row else None
 
-    def record_result(self, session_id: str, result: ToolResult) -> None:
+    def outcome(self, session_id: str, action_id: str) -> ActionOutcome | None:
+        with self._database() as db:
+            row = db.execute("""
+                SELECT action_id, tool_name, arguments, decision, execution_status, execution_result
+                FROM pending_actions WHERE session_id = ? AND action_id = ? AND decision IS NOT NULL
+                """, (session_id, action_id)).fetchone()
+        if row is None:
+            return None
+        return ActionOutcome(
+            decision=row[3], call=_tool_call(row[:3]), execution_status=row[4], execution_result=row[5],
+        )
+
+    def record_result(self, session_id: str, result: ToolResult, *, confirmed: bool = True) -> None:
+        status = result.status.value if confirmed else "unconfirmed"
         with self._database() as db:
             db.execute("""
                 UPDATE pending_actions SET execution_status = ?, execution_result = ?
-                WHERE session_id = ? AND action_id = ? AND execution_status = 'unconfirmed'
-                """, (result.status.value, result.content, session_id, result.call.id))
+                WHERE session_id = ? AND action_id = ? AND execution_status = 'unconfirmed' AND execution_result IS NULL
+                """, (status, result.content, session_id, result.call.id))
 
     @contextmanager
     def _database(self) -> Iterator[sqlite3.Connection]:

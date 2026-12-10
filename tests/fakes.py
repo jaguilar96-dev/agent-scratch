@@ -7,6 +7,7 @@ from agent.domain.evaluation import Verdict
 from agent.domain.guardrail import GuardLayer, GuardVerdict
 from agent.domain.knowledge import Chunk, Citation, SearchHit
 from agent.domain.models import (
+    ActionOutcome,
     AgentReply,
     AnswerDelta,
     Decision,
@@ -138,6 +139,7 @@ class FakePendingActions:
     def __init__(self) -> None:
         self.waiting: dict[str, ToolCall] = {}
         self.decisions: dict[tuple[str, str], Decision] = {}
+        self.outcomes: dict[tuple[str, str], ActionOutcome] = {}
 
     def pending(self, session_id: str) -> ToolCall | None:
         return self.waiting.get(session_id)
@@ -153,10 +155,19 @@ class FakePendingActions:
         if call is None or call.id != action_id:
             return None
         self.decisions[session_id, action_id] = decision
+        self.outcomes[session_id, action_id] = ActionOutcome(
+            decision=decision, call=call, execution_status="unconfirmed" if decision is Decision.APPROVE else None,
+            execution_result=None,
+        )
         return self.waiting.pop(session_id)
 
-    def record_result(self, session_id: str, result: ToolResult) -> None:
-        pass
+    def outcome(self, session_id: str, action_id: str) -> ActionOutcome | None:
+        return self.outcomes.get((session_id, action_id))
+
+    def record_result(self, session_id: str, result: ToolResult, *, confirmed: bool = True) -> None:
+        outcome = self.outcomes[session_id, result.call.id]
+        outcome.execution_status = result.status.value if confirmed else "unconfirmed"
+        outcome.execution_result = result.content
 
 
 class FlakyTools(FakeTools):

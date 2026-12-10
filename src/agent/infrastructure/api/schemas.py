@@ -1,9 +1,10 @@
 """Contrato HTTP del agente. Solo crece con campos opcionales: T2 citations, T3 tools y pending_action, T4 trace_id."""
 
-from typing import Annotated
+from datetime import datetime
+from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from agent.domain.errors import ErrorKind
 from agent.domain.guardrail import GuardLayer
@@ -16,6 +17,24 @@ UserMessage = Annotated[str, StringConstraints(strip_whitespace=True, min_length
 class ChatRequest(BaseModel):
     session_id: UUID | None = None
     message: UserMessage
+
+
+class ConversationMetadata(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    title: str
+    updated_at: datetime = Field(serialization_alias="updatedAt")
+
+
+class VisibleMessage(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str
+    citations: list[Citation] | None = None
+
+
+class ConversationHistory(ConversationMetadata):
+    messages: list[VisibleMessage]
 
 
 class ChatResponse(BaseModel):

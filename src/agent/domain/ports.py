@@ -7,6 +7,9 @@ from agent.domain.evaluation import Verdict
 from agent.domain.guardrail import GuardVerdict
 from agent.domain.knowledge import Chunk, Citation, SearchHit
 from agent.domain.models import (
+    ActionOutcome,
+    Conversation,
+    ConversationSummary,
     Decision,
     Message,
     ModelEvent,
@@ -67,10 +70,17 @@ class QueryRewriter(Protocol):
 
 
 class ConversationStore(Protocol):
-    """Historial por sesión. T1: memoria; T4: Cosmos DB."""
+    """Conversaciones por cliente e historial de las sesiones de consola."""
 
+    def create(self, customer_id: str, session_id: str) -> ConversationSummary: ...
+    def list_for_customer(self, customer_id: str) -> list[ConversationSummary]: ...
+    def open(self, customer_id: str, session_id: str) -> Conversation: ...
+    def find_customer(self, session_id: str) -> str | None: ...
     def get(self, session_id: str) -> list[Message]: ...
     def append(self, session_id: str, message: Message) -> None: ...
+    def append_turn(
+        self, session_id: str, messages: list[Message], *, customer_id: str | None = None, title: str | None = None,
+    ) -> None: ...
 
 
 class PendingActions(Protocol):
@@ -85,7 +95,8 @@ class PendingActions(Protocol):
         """Registra la primera decisión y devuelve la acción. Las siguientes devuelven None."""
         ...
 
-    def record_result(self, session_id: str, result: ToolResult) -> None: ...
+    def outcome(self, session_id: str, action_id: str) -> ActionOutcome | None: ...
+    def record_result(self, session_id: str, result: ToolResult, *, confirmed: bool = True) -> None: ...
 
 
 class Embedder(Protocol):

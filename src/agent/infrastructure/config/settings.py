@@ -108,6 +108,8 @@ class BankSettings(_EnvSettings):
 class Settings(_EnvSettings):
     # cada tema agrega su bloque: T2 ingest y search, T3 mcp, T4 cosmos y otel
     domain: str = "fraud"
+    io_clientes_token: SecretStr = SecretStr("")
+    agent_advisor_token: SecretStr = SecretStr("")
     max_turns: int = Field(10, ge=1)
     knowledge_base: KnowledgeBaseKind = KnowledgeBaseKind.LOCAL
     judge: JudgeKind = JudgeKind.LOCAL

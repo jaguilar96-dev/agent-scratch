@@ -68,6 +68,21 @@ Docker Compose guarda SQLite en el volumen `bank-data`, que monta el servicio `b
 
 Con `DOMAIN=fraud`, prueba en el chat «Soy CUS-1001. No reconozco la operación OP-781245 por S/ 24.90 del 15/10/2026. Veo GOOG*YT. ¿Qué es y ya me lo cobraron antes?». La consulta de detalle identifica YouTube Premium y el historial devuelve los seis cobros del comercio entre mayo y octubre de 2026. En `io-clientes`, el código de cliente ya viene de la sesión.
 
+### Conversaciones de io-clientes
+
+Configura `IO_CLIENTES_TOKEN` en el agente y en el servidor del portal. El servidor envía `X-IO-Clientes-Token` y `X-Cliente-Id` en cada solicitud. Obtiene el cliente de la sesión autenticada y conserva el token fuera del navegador. El identificador de la ruta debe coincidir con el encabezado.
+
+| Método y ruta | Respuesta |
+| --- | --- |
+| `POST /clientes/{cliente_id}/conversaciones` | `201` con `id`, `title` y `updatedAt`. Crea el chat vacío. |
+| `GET /clientes/{cliente_id}/conversaciones` | Metadatos ordenados por actividad descendente. |
+| `GET /clientes/{cliente_id}/conversaciones/{id}` | Metadatos y `messages` visibles, con citas en las respuestas que las tengan. |
+| `POST /chat` y `POST /chat/stream` | Reciben `{"session_id":"<uuid del chat>","message":"<texto del cliente>"}`. En solicitudes del portal, la respuesta y el stream reservan los datos internos de las tools al agente. |
+
+Los chats ajenos o inexistentes devuelven `404`. El historial conserva «Consulta reservada» y la respuesta del agente cuando el guardrail bloquea el turno. Con Cosmos configurado, los chats del portal sobreviven a un reinicio del agente. Las sesiones previas de consola siguen disponibles por su UUID original.
+
+`POST /chat/actions` recibe el mismo `session_id`, el `action_id` y `decision` (`approve` o `reject`). El servicio del asesor envía `X-Agent-Advisor-Token` con el valor de `AGENT_ADVISOR_TOKEN`, distinto de `IO_CLIENTES_TOKEN`. La decisión queda en SQLite y el cliente puede ver el resultado al volver a abrir el chat. Si falla la escritura en Cosmos después de guardar el resultado, el asesor puede repetir la misma decisión para recuperar el mensaje sin volver a ejecutar la acción. Para aprobar desde `dev/chat.py` con esta protección activa, exporta `AGENT_ADVISOR_TOKEN` también en la terminal de la consola.
+
 ## Arquitectura
 
 ```

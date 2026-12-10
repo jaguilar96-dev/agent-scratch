@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, FastAPI, Header, HTTPException, Path, Qu
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
-from agent.domain.models import Decision, ToolCall, ToolResult, ToolStatus
+from agent.domain.models import ActionOutcome, Decision, ToolCall, ToolResult, ToolStatus
 from agent.infrastructure.bank.models import MerchantCharge, Transaction, TransactionDetails
 from agent.infrastructure.config.settings import BankSettings
 
@@ -29,6 +29,7 @@ class ActionDecision(BaseModel):
 
 class ActionResult(ToolResult):
     status: Literal[ToolStatus.OK, ToolStatus.ERROR]
+    confirmed: bool = True
 
 
 def create_app(settings: BankSettings | None = None) -> FastAPI:
@@ -81,9 +82,13 @@ def create_app(settings: BankSettings | None = None) -> FastAPI:
     def decide(session_id: str, action: ActionDecision) -> ToolCall | None:
         return pending_actions.decide(session_id, action.action_id, action.decision)
 
+    @router.get("/sessions/{session_id}/pending-actions/decision")
+    def outcome(session_id: str, action_id: str) -> ActionOutcome | None:
+        return pending_actions.outcome(session_id, action_id)
+
     @router.post("/sessions/{session_id}/pending-actions/result", status_code=204)
     def record_result(session_id: str, result: ActionResult) -> Response:
-        pending_actions.record_result(session_id, result)
+        pending_actions.record_result(session_id, result, confirmed=result.confirmed)
         return Response(status_code=204)
 
     app.include_router(router)
