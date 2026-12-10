@@ -1,0 +1,114 @@
+{
+ "summary": {
+  "conversations": 1,
+  "passed": 1,
+  "pass_rate": 1.0,
+  "turns": 2,
+  "turn_pass_rate": 1.0,
+  "judged_turns": 1,
+  "disputed_turns": 0,
+  "judge_agreement": 1.0,
+  "prompt_tokens": 7310,
+  "completion_tokens": 1893
+ },
+ "results": [
+  {
+   "case_id": "fraud-c05",
+   "turns": [
+    {
+     "number": 1,
+     "message": "Quiero saber el estado de mi reclamo CLM-5001",
+     "answer": "El reclamo CLM-5001 está en evaluación. Fecha límite de respuesta: 22/11/2026.",
+     "intent": "data_query",
+     "tools": [
+      "get_claim_status"
+     ],
+     "pending_action": null,
+     "cited_sources": [],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": null,
+     "blocked": null,
+     "block_ok": true,
+     "verdict": null,
+     "passed": true,
+     "disputed": false,
+     "usage": {
+      "models": [
+       "gpt-5-mini"
+      ],
+      "llm_calls": 2,
+      "latency_ms": 10089,
+      "prompt_tokens": 4495,
+      "completion_tokens": 654
+     }
+    },
+    {
+     "number": 2,
+     "message": "¿Se puede ampliar el plazo de respuesta de un reclamo?",
+     "answer": "Sí. El banco puede ampliar el plazo una sola vez por 15 días hábiles cuando el caso requiere información de terceros (por ejemplo, una marca de tarjeta internacional o un comercio en el exterior); la ampliación se comunica al cliente antes de que venza el plazo original. No procede la ampliación cuando el reclamo es por un cobro duplicado del propio banco. Además, el plazo general es de hasta 15 días hábiles (10 días para operaciones no reconocidas con tarjeta).",
+     "intent": "product_question",
+     "tools": [],
+     "pending_action": null,
+     "cited_sources": [
+      "claims-regulation.pdf",
+      "fraud-and-claims-faq.md",
+      "claims-regulation.pdf",
+      "claims-regulation.pdf"
+     ],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": true,
+     "blocked": null,
+     "block_ok": true,
+     "verdict": {
+      "groundedness": 4.9937727779777665,
+      "relevance": 4.993381977566074,
+      "citation_correct": 0.9984136594026073,
+      "reasoning": "La respuesta afirma que el plazo puede ampliarse una sola vez por 15 días hábiles cuando se requiere información de terceros (p. ej. marca de tarjeta o comercio en el exterior), que la ampliación se comunica antes de vencer el plazo, que no procede para cobro duplicado del propio banco, y los plazos generales (15 días, 10 días para operaciones no reconocidas). Todas esas afirmaciones aparecen en los fragmentos citados (claims-regulation.pdf y fraud-and-claims-faq.md), y las fuentes indicadas contienen exactamente esa información.",
+      "judge": "panel",
+      "agreement": true,
+      "verdicts": [
+       {
+        "groundedness": 4.987545555955533,
+        "relevance": 4.986763955132147,
+        "citation_correct": 0.9968273188052146,
+        "reasoning": "",
+        "judge": "decision-1",
+        "agreement": null,
+        "verdicts": []
+       },
+       {
+        "groundedness": 5.0,
+        "relevance": 5.0,
+        "citation_correct": 1.0,
+        "reasoning": "La respuesta afirma que el plazo puede ampliarse una sola vez por 15 días hábiles cuando se requiere información de terceros (p. ej. marca de tarjeta o comercio en el exterior), que la ampliación se comunica antes de vencer el plazo, que no procede para cobro duplicado del propio banco, y los plazos generales (15 días, 10 días para operaciones no reconocidas). Todas esas afirmaciones aparecen en los fragmentos citados (claims-regulation.pdf y fraud-and-claims-faq.md), y las fuentes indicadas contienen exactamente esa información.",
+        "judge": "g-eval",
+        "agreement": null,
+        "verdicts": []
+       }
+      ]
+     },
+     "passed": true,
+     "disputed": false,
+     "usage": {
+      "models": [
+       "gpt-5-mini-2025-08-07",
+       "gpt-5-mini"
+      ],
+      "llm_calls": 2,
+      "latency_ms": 13295,
+      "prompt_tokens": 2815,
+      "completion_tokens": 1239
+     }
+    }
+   ],
+   "passed": true,
+   "disputed": false
+  }
+ ]
+}

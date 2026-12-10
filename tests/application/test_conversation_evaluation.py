@@ -68,12 +68,24 @@ def test_every_turn_runs_in_the_same_session_and_checks_rag():
         {"message": "¿Y en cuánto me responden?", "expected_intent": "product_question", "key_facts": ["10 días hábiles"]},
     ))
 
-    assert [session for session, _ in service.messages] == ["eval-fraud-c01", "eval-fraud-c01"]
+    assert len({session for session, _ in service.messages}) == 1
     first, second = result.turns
     assert (first.intent_ok, first.sources_ok, first.facts_ok, first.passed) == (True, True, True, True)
     assert (second.facts_ok, second.passed) == (False, False)
     assert judge.questions == ["¿Cuál es el plazo para reclamar?", "¿Y en cuánto me responden?"]
     assert not result.passed
+
+
+def test_repeating_the_same_conversation_starts_a_new_session():
+    case = conversation({"message": "Hola", "expected_intent": "greeting"})
+    service = ScriptedChatService(turn(Intent.GREETING), turn(Intent.GREETING))
+    evaluation = EvaluateConversation(service, FakeJudge())
+
+    first = evaluation.run(case)
+    second = evaluation.run(case)
+
+    assert first.case_id == second.case_id == case.id
+    assert service.messages[0][0] != service.messages[1][0]
 
 
 def test_a_sensitive_turn_must_wait_for_the_advisor_and_the_decision_resolves_it():
@@ -87,7 +99,7 @@ def test_a_sensitive_turn_must_wait_for_the_advisor_and_the_decision_resolves_it
          "expects_approval": True, "decision": "approve"},
     ))
 
-    assert service.decisions == [("eval-fraud-c01", "call-1", Decision.APPROVE)]
+    assert service.decisions == [(service.messages[0][0], "call-1", Decision.APPROVE)]
     only = result.turns[0]
     assert (only.tools_ok, only.approval_ok, only.passed) == (True, True, True)
     assert only.verdict is None  # una acción no se juzga contra el corpus

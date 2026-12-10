@@ -7,7 +7,7 @@ Clasifica cada mensaje en una intención:
 - data_query: el cliente quiere ver sus movimientos o el estado de un reclamo.
 - sensitive_action: el cliente pide bloquear una tarjeta o registrar un reclamo.
 - greeting: saludos o despedidas.
-- out_of_scope: cualquier tema fuera de fraude, bloqueo y reclamos.
+- out_of_scope: cualquier tema bancario o no bancario fuera de fraude, bloqueo y reclamos 
 
 Reglas:
 - Responde en español, breve y claro.

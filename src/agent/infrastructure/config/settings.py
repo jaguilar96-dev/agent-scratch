@@ -97,9 +97,19 @@ class CosmosSettings(_EnvSettings):
     container: str = ""  # team-NN
 
 
+class BankSettings(_EnvSettings):
+    model_config = SettingsConfigDict(env_prefix="BANK_")
+
+    db_path: Path = ROOT / "data" / "bank.sqlite3"
+    api_url: str = "http://127.0.0.1:8300"
+    api_token: SecretStr = SecretStr("")
+
+
 class Settings(_EnvSettings):
     # cada tema agrega su bloque: T2 ingest y search, T3 mcp, T4 cosmos y otel
     domain: str = "fraud"
+    io_clientes_token: SecretStr = SecretStr("")
+    agent_advisor_token: SecretStr = SecretStr("")
     max_turns: int = Field(10, ge=1)
     knowledge_base: KnowledgeBaseKind = KnowledgeBaseKind.LOCAL
     judge: JudgeKind = JudgeKind.LOCAL
@@ -114,3 +124,4 @@ class Settings(_EnvSettings):
     search: SearchSettings = Field(default_factory=SearchSettings)
     mcp: McpSettings = Field(default_factory=McpSettings)
     cosmos: CosmosSettings = Field(default_factory=CosmosSettings)
+    bank: BankSettings = Field(default_factory=BankSettings)

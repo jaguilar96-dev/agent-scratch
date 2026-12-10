@@ -3,6 +3,7 @@ from fakes import (
     FailingChatModel,
     FakeEmbedder,
     FakeKnowledgeBase,
+    FakePendingActions,
     FakeTools,
     FlakyTools,
     InterruptedChatModel,
@@ -46,6 +47,7 @@ def make_service(model, max_turns: int = 10, chunks: list[Chunk] | None = None, 
         embedder=FakeEmbedder(),
         knowledge_base=FakeKnowledgeBase(chunks),
         store=InMemoryConversationStore(),
+        pending_actions=FakePendingActions(),
         system_prompt="SYS",
         max_turns=max_turns,
         top_k=5,
@@ -278,7 +280,8 @@ def test_a_sensitive_action_waits_for_the_advisor():
 
     assert tools.executed == []
     assert turn.pending_action == REFUND
-    assert service.store.pending("s1") == REFUND
+    assert service.pending_actions.pending("s1") == REFUND
+    assert all(REFUND.id not in message["content"] for message in service.store.get("s1") if message["role"] == "system")
     assert REFUND.id in turn.tools[0].content  # el modelo sabe qué acción quedó esperando
 
 
@@ -308,7 +311,7 @@ def test_a_rejected_action_is_not_executed_and_is_remembered():
     assert turn.tools[0].status is ToolStatus.REJECTED
     memory = service.store.get("s1")[-2]["content"]
     assert "request_fee_refund" in memory and "→ rejected" in memory
-    assert service.store.pending("s1") is None
+    assert service.pending_actions.pending("s1") is None
 
 
 def test_a_decision_without_that_pending_action_is_not_found():
@@ -320,25 +323,25 @@ def test_a_decision_without_that_pending_action_is_not_found():
     service.handle("s1", "Devuélveme la comisión FEE-4002")
     with pytest.raises(AgentError):
         service.resolve("s1", "call-otro", Decision.APPROVE)
-    assert service.store.pending("s1") == REFUND  # un id equivocado no borra la que sí espera
+    assert service.pending_actions.pending("s1") == REFUND  # un id equivocado no borra la que sí espera
 
 
 def test_only_one_sensitive_action_waits_at_a_time():
     service = make_service(ToolCallingChatModel(REFUND), tools=FakeTools())
     earlier = ToolCall(id="call-0", name="request_fee_refund", arguments={"fee_id": "FEE-4001"})
-    service.store.set_pending("s1", earlier)
+    service.pending_actions.save("s1", earlier)
     turn = service.handle("s1", "Devuélveme también la FEE-4002")
 
     assert turn.tools[0].status is ToolStatus.ERROR
     assert turn.pending_action is None
-    assert service.store.pending("s1") == earlier
+    assert service.pending_actions.pending("s1") == earlier
 
 
 def test_a_cut_turn_leaves_no_pending_action():
     service = make_service(ToolCallingChatModel(REFUND, rounds=99), tools=FakeTools())
     with pytest.raises(AgentError):
         service.handle("s1", "Devuélveme la comisión FEE-4002")
-    assert service.store.pending("s1") is None
+    assert service.pending_actions.pending("s1") is None
 
 
 def test_invalid_arguments_never_reach_the_mcp():

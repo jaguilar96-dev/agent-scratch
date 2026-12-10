@@ -48,7 +48,77 @@
         "status": {
           "enum": [
             "active",
-            "blocked"
+            "blocked",
+            "temporarily_blocked"
+          ],
+          "type": "string"
+        },
+        "currency": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "customer_id",
+        "product",
+        "last4",
+        "status",
+        "currency"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "block_card_temp",
+    "domains": [
+      "fraud"
+    ],
+    "description": "Bloquea una tarjeta de forma temporal. Acción sensible.",
+    "annotations": {
+      "read_only_hint": false,
+      "destructive_hint": true,
+      "idempotent_hint": false,
+      "open_world_hint": false
+    },
+    "input_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "card_id": {
+          "description": "Código de la tarjeta, por ejemplo CRD-2001.",
+          "pattern": "^CRD-\\d{4}$",
+          "type": "string"
+        },
+        "reason": {
+          "description": "Motivo: cargo no reconocido.",
+          "minLength": 3,
+          "type": "string"
+        }
+      },
+      "required": [
+        "card_id",
+        "reason"
+      ],
+      "type": "object"
+    },
+    "output_schema": {
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "customer_id": {
+          "type": "string"
+        },
+        "product": {
+          "type": "string"
+        },
+        "last4": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "active",
+            "blocked",
+            "temporarily_blocked"
           ],
           "type": "string"
         },
@@ -284,7 +354,8 @@
               "status": {
                 "enum": [
                   "active",
-                  "blocked"
+                  "blocked",
+                  "temporarily_blocked"
                 ],
                 "type": "string"
               },
@@ -568,6 +639,95 @@
     }
   },
   {
+    "name": "get_merchant_history",
+    "domains": [
+      "fees",
+      "fraud"
+    ],
+    "description": "Cargos del cliente en el comercio del movimiento indicado, hasta su fecha inclusive, del más reciente al más antiguo.",
+    "annotations": {
+      "read_only_hint": true,
+      "destructive_hint": false,
+      "idempotent_hint": true,
+      "open_world_hint": false
+    },
+    "input_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "customer_id": {
+          "description": "Código del cliente, por ejemplo CUS-1001.",
+          "pattern": "^CUS-\\d{4}$",
+          "type": "string"
+        },
+        "reference": {
+          "description": "Número de operación visible (OP-781245) o ID del movimiento (TRX-3002).",
+          "maxLength": 40,
+          "minLength": 1,
+          "type": "string"
+        },
+        "limit": {
+          "default": 12,
+          "description": "Máximo de cargos del mismo comercio.",
+          "maximum": 50,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "customer_id",
+        "reference"
+      ],
+      "type": "object"
+    },
+    "output_schema": {
+      "properties": {
+        "result": {
+          "items": {
+            "properties": {
+              "operation_number": {
+                "type": "string"
+              },
+              "date": {
+                "format": "date",
+                "type": "string"
+              },
+              "amount": {
+                "type": "number"
+              },
+              "currency": {
+                "type": "string"
+              },
+              "service": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "operation_number",
+              "date",
+              "amount",
+              "currency",
+              "service"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "result"
+      ],
+      "type": "object",
+      "x-fastmcp-wrap-result": true
+    }
+  },
+  {
     "name": "get_request_status",
     "domains": [
       "support"
@@ -621,6 +781,130 @@
         "status",
         "channel",
         "updated_on"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "get_transaction_details",
+    "domains": [
+      "fees",
+      "fraud"
+    ],
+    "description": "Detalle de un movimiento por número de operación o ID: descriptor original, comercio y servicio si está disponible.",
+    "annotations": {
+      "read_only_hint": true,
+      "destructive_hint": false,
+      "idempotent_hint": true,
+      "open_world_hint": false
+    },
+    "input_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "customer_id": {
+          "description": "Código del cliente, por ejemplo CUS-1001.",
+          "pattern": "^CUS-\\d{4}$",
+          "type": "string"
+        },
+        "reference": {
+          "description": "Número de operación visible (OP-781245) o ID del movimiento (TRX-3002).",
+          "maxLength": 40,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "customer_id",
+        "reference"
+      ],
+      "type": "object"
+    },
+    "output_schema": {
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "date": {
+          "format": "date",
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "amount": {
+          "description": "Monto en la moneda indicada; negativo es un cargo.",
+          "type": "number"
+        },
+        "currency": {
+          "type": "string"
+        },
+        "card_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "channel": {
+          "type": "string"
+        },
+        "operation_number": {
+          "type": "string"
+        },
+        "statement_code": {
+          "type": "string"
+        },
+        "merchant": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "service": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "category": {
+          "type": "string"
+        },
+        "card_last4": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "date",
+        "description",
+        "amount",
+        "currency",
+        "card_id",
+        "channel",
+        "operation_number",
+        "statement_code",
+        "merchant",
+        "service",
+        "category",
+        "card_last4"
       ],
       "type": "object"
     }
@@ -972,6 +1256,75 @@
         "amount",
         "term_months",
         "status"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "unblock_card_temp",
+    "domains": [
+      "fraud"
+    ],
+    "description": "Desbloquea una tarjeta temporalmente bloqueada. Acción sensible.",
+    "annotations": {
+      "read_only_hint": false,
+      "destructive_hint": true,
+      "idempotent_hint": false,
+      "open_world_hint": false
+    },
+    "input_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "card_id": {
+          "description": "Código de la tarjeta, por ejemplo CRD-2001.",
+          "pattern": "^CRD-\\d{4}$",
+          "type": "string"
+        },
+        "reason": {
+          "description": "Motivo: cargo reconocido.",
+          "minLength": 3,
+          "type": "string"
+        }
+      },
+      "required": [
+        "card_id",
+        "reason"
+      ],
+      "type": "object"
+    },
+    "output_schema": {
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "customer_id": {
+          "type": "string"
+        },
+        "product": {
+          "type": "string"
+        },
+        "last4": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "active",
+            "blocked",
+            "temporarily_blocked"
+          ],
+          "type": "string"
+        },
+        "currency": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "customer_id",
+        "product",
+        "last4",
+        "status",
+        "currency"
       ],
       "type": "object"
     }

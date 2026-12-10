@@ -48,13 +48,49 @@ copy .env.example .env
 uv sync
 uv run pytest
 uv run python dev/mock_foundry.py
+uv run uvicorn dev.api.bank_api:create_app --factory --host 127.0.0.1 --port 8300
+uv run python dev/mcp/mock_mcp.py
 uv run uvicorn agent.infrastructure.bootstrap:create_app --factory
 uv run python dev/chat.py
 ```
 
-El mock de Foundry, el agente y el chat corren cada uno en su propia terminal. `.env.example` apunta al mock, así que no hace falta Azure.
+Levanta los servicios en ese orden, cada uno en su propia terminal. `.env.example` apunta a los servicios locales, así que no hace falta Azure.
 
 El paso a paso de cada sesión (configuración, ejecución, pruebas y problemas frecuentes) está en el repo de labs del workshop.
+
+### API del Banco Demo con SQLite
+
+El MCP consulta los movimientos en la API del Banco Demo. El agente usa la misma API para guardar las acciones pendientes, la decisión del asesor y el resultado de la ejecución. `BANK_API_URL` apunta a esa API y `MCP_URL` apunta al servidor de tools.
+
+La API prepara `data/bank.sqlite3` al arrancar. Si la tabla de movimientos no existe, carga los 157 movimientos de ejemplo. Puedes ejecutar la misma inicialización con `uv run python -m dev.api.database`. Para demos y pruebas de aprobación, configura `BANK_DB_PATH` con una copia local fuera de Git. Si configuras `BANK_API_TOKEN`, usa el mismo valor en la API, el MCP y el agente.
+
+Docker Compose guarda SQLite en el volumen `bank-data`, que monta el servicio `bank-api`. Para levantar los mocks y el agente con el corpus ya publicado, usa `docker compose -f devops/compose.yaml -f devops/compose.mock.yaml up --build agent`.
+
+Con `DOMAIN=fraud`, prueba en el chat «Soy CUS-1001. No reconozco la operación OP-781245 por S/ 24.90 del 15/10/2026. Veo GOOG*YT. ¿Qué es y ya me lo cobraron antes?». La consulta de detalle identifica YouTube Premium y el historial devuelve los seis cobros del comercio entre mayo y octubre de 2026. En `io-clientes`, el código de cliente ya viene de la sesión.
+
+### Conversaciones de io-clientes
+
+Configura `IO_CLIENTES_TOKEN` en el agente y en el servidor del portal. El servidor envía `X-IO-Clientes-Token` y `X-Cliente-Id` en cada solicitud. Obtiene el cliente de la sesión autenticada y conserva el token fuera del navegador. El identificador de la ruta debe coincidir con el encabezado.
+
+| Método y ruta | Respuesta |
+| --- | --- |
+| `POST /clientes/{cliente_id}/conversaciones` | `201` con `id`, `title` y `updatedAt`. Crea el chat vacío. |
+| `GET /clientes/{cliente_id}/conversaciones` | Metadatos ordenados por actividad descendente. |
+| `GET /clientes/{cliente_id}/conversaciones/{id}` | Metadatos y `messages` visibles, con citas en las respuestas que las tengan. |
+| `POST /chat` y `POST /chat/stream` | Reciben `{"session_id":"<uuid del chat>","message":"<texto del cliente>"}`. En solicitudes del portal, la respuesta y el stream reservan los datos internos de las tools al agente. |
+
+Los chats ajenos o inexistentes devuelven `404`. El historial conserva «Consulta reservada» y la respuesta del agente cuando el guardrail bloquea el turno. Con Cosmos configurado, los chats del portal sobreviven a un reinicio del agente. Las sesiones previas de consola siguen disponibles por su UUID original.
+
+`POST /chat/actions` recibe el mismo `session_id`, el `action_id` y `decision` (`approve` o `reject`). El servicio del asesor envía `X-Agent-Advisor-Token` con el valor de `AGENT_ADVISOR_TOKEN`, distinto de `IO_CLIENTES_TOKEN`. La decisión queda en SQLite y el cliente puede ver el resultado al volver a abrir el chat. Si falla la escritura en Cosmos después de guardar el resultado, el asesor puede repetir la misma decisión para recuperar el mensaje sin volver a ejecutar la acción. Para aprobar desde `dev/chat.py` con esta protección activa, exporta `AGENT_ADVISOR_TOKEN` también en la terminal de la consola.
+
+### Bandeja del asesor
+
+| Método y ruta | Respuesta |
+| --- | --- |
+| `GET /asesor/solicitudes?estado=pendiente&limit=50&offset=0` | Lista `items` ordenada por fecha descendente y clave. Usa `estado=atendida` para consultar decisiones y `next_offset` para avanzar. |
+| `GET /asesor/solicitudes/{session_id}/{action_id}` | Expediente con el historial visible, los últimos cuatro dígitos cuando la acción identifica la tarjeta y la auditoría de la decisión. Devuelve `404` si la solicitud no tiene una conversación de cliente verificada. |
+
+Ambas rutas requieren `X-Agent-Advisor-Token`. El servidor de `io-asesor` envía en `POST /chat/actions` el campo opcional `advisor` a partir de su sesión autenticada y puede agregar `reason`. SQLite registra ambos campos con la primera decisión. Reinicia Banco Demo junto con el agente para aplicar la migración automática del esquema de SQLite.
 
 ## Arquitectura
 
@@ -63,7 +99,7 @@ src/agent/
 ├── domain/          contratos y puertos; no importa nada externo
 ├── application/     casos de uso; solo conocen los puertos
 └── infrastructure/  API, Foundry, búsqueda, persistencia, configuración y bootstrap
-dev/                 herramientas locales: mock de Foundry y cliente de consola
+dev/                 API del Banco Demo, MCP simulado, mock de Foundry y cliente de consola
 devops/              contenedor y compose
 ```
 

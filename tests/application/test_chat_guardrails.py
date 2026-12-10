@@ -1,5 +1,5 @@
 import pytest
-from fakes import FakeEmbedder, FakeGuardrail, FakeKnowledgeBase, FakeTools, RecordingChatModel, ToolCallingChatModel
+from fakes import FakeEmbedder, FakeGuardrail, FakeKnowledgeBase, FakePendingActions, FakeTools, RecordingChatModel, ToolCallingChatModel
 
 from agent.application.chat_service import REFUSAL, ChatService
 from agent.domain.errors import AgentError, ErrorKind
@@ -19,6 +19,7 @@ def make_service(model, guardrail, tools=None) -> ChatService:
         embedder=FakeEmbedder(),
         knowledge_base=FakeKnowledgeBase([DEADLINES]),
         store=InMemoryConversationStore(),
+        pending_actions=FakePendingActions(),
         system_prompt="SYS",
         max_turns=10,
         top_k=5,
@@ -73,7 +74,7 @@ def test_a_blocked_answer_leaves_no_action_waiting_for_the_advisor():
 
     assert turn.blocked is GuardLayer.OUTPUT
     assert turn.pending_action is None
-    assert service.store.pending("s1") is None
+    assert service.pending_actions.pending("s1") is None
 
 
 def test_with_a_guardrail_the_answer_streams_once_it_was_checked():

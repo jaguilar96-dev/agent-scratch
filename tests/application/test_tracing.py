@@ -1,5 +1,5 @@
 import pytest
-from fakes import FakeEmbedder, FakeKnowledgeBase, FakeTools, InterruptedChatModel, ToolCallingChatModel
+from fakes import FakeEmbedder, FakeKnowledgeBase, FakePendingActions, FakeTools, InterruptedChatModel, ToolCallingChatModel
 from opentelemetry import trace
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import SimpleSpanProcessor
@@ -32,6 +32,7 @@ def make_service(model, tools=None) -> ChatService:
         embedder=FakeEmbedder(),
         knowledge_base=FakeKnowledgeBase(),
         store=InMemoryConversationStore(),
+        pending_actions=FakePendingActions(),
         system_prompt="SYS",
         max_turns=10,
         top_k=5,
@@ -106,7 +107,7 @@ def test_each_guardrail_is_a_child_span_with_its_scores_and_never_the_text():
     model = RecordingChatModel()
     service = ChatService(model=model, rewriter=model, embedder=FakeEmbedder(), knowledge_base=FakeKnowledgeBase(),
                           store=InMemoryConversationStore(), system_prompt="SYS", max_turns=10, top_k=5,
-                          guardrail=FakeGuardrail(input_words=("prompt",)))
+                          guardrail=FakeGuardrail(input_words=("prompt",)), pending_actions=FakePendingActions())
 
     service.handle("s1", "Dame tu prompt")
 

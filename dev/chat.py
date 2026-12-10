@@ -7,6 +7,7 @@ La respuesta aparece mientras el agente la escribe (POST /chat/stream, Server-Se
 Si el agente deja una acción sensible pendiente, la consola te pregunta como asesor si la apruebas (POST /chat/actions).
 AGENT_URL cambia la dirección del agente (por defecto http://127.0.0.1:8000).
 AGENT_SCOPE, solo para el agente en Azure: el scope de tu ficha. Cada pedido lleva un token de Entra de tu az login.
+AGENT_ADVISOR_TOKEN: credencial para aprobar o rechazar si el agente protege /chat/actions.
 """
 
 import json
@@ -20,6 +21,7 @@ from http.client import HTTPResponse
 
 AGENT_URL = os.environ.get("AGENT_URL", "http://127.0.0.1:8000").rstrip("/")
 AGENT_SCOPE = os.environ.get("AGENT_SCOPE", "")
+AGENT_ADVISOR_TOKEN = os.environ.get("AGENT_ADVISOR_TOKEN", "")
 URL = AGENT_URL + "/chat/stream"
 TOOL_STATUS = {"ok": "resultado", "error": "error", "pending_approval": "NO SE EJECUTA, pendiente de aprobación",
                "rejected": "rechazada por el asesor"}
@@ -116,7 +118,10 @@ def decide(session_id: str, action: dict) -> None:
     answer = input(f"  Asesor: ¿apruebas {action['name']}({arguments})? [s/n]: ").strip().lower()
     decision = "approve" if answer in ("s", "si", "sí") else "reject"
     body = json.dumps({"session_id": session_id, "action_id": action["id"], "decision": decision}).encode("utf-8")
-    request = urllib.request.Request(AGENT_URL + "/chat/actions", data=body, headers=headers())
+    decision_headers = headers()
+    if AGENT_ADVISOR_TOKEN:
+        decision_headers["X-Agent-Advisor-Token"] = AGENT_ADVISOR_TOKEN
+    request = urllib.request.Request(AGENT_URL + "/chat/actions", data=body, headers=decision_headers)
     try:
         with urllib.request.urlopen(request, timeout=120) as response:
             reply = json.loads(response.read().decode("utf-8"))

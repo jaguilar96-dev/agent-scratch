@@ -48,7 +48,7 @@ def test_the_api_says_which_guardrail_blocked_the_turn():
     assert response.json()["answer"] == REFUSAL
 
 
-def test_an_allowed_turn_has_no_blocked_field_value():
+def test_an_allowed_turn_has_no_blocked_field_value(bank_api):
     response = client(FakeGuardrail()).post("/chat", json={"message": "Hola"})
 
     assert response.json()["blocked"] is None

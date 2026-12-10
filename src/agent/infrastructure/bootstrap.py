@@ -15,6 +15,7 @@ from agent.application.chat_service import ChatService
 from agent.domain.errors import AgentError
 from agent.domain.ports import AgentRuntime, ConversationStore, Embedder, Guardrail, Judge, KnowledgeBase, Tools
 from agent.infrastructure.api.routes import agent_error_handler, build_router
+from agent.infrastructure.bank.pending_actions_http import HttpPendingActions
 from agent.infrastructure.config.settings import (
     AgentRuntimeKind,
     CosmosSettings,
@@ -199,17 +200,21 @@ def build_chat_service(
     knowledge_base: KnowledgeBase | None = None,
     tools: Tools | None = None,  # en los tests, un fake
     guardrail: Guardrail | None = None,  # en los tests, un fake; si no, según GUARDRAILS
+    *,
+    store: ConversationStore | None = None,
 ) -> ChatService:
     """El agente completo. Lo usan la API y la evaluación (uv run eval): se evalúa exactamente lo que se despliega."""
     model = chat_model or build_chat_model(settings.foundry)
     if guardrail is None and chat_model is None:  # con un modelo inyectado (tests), solo el guardrail que se pase
         guardrail = build_guardrail(settings)
+    if store is None:
+        store = InMemoryConversationStore() if chat_model else build_store(settings.cosmos)
     return ChatService(
         model=model,
         rewriter=model,  # el mismo modelo de chat reescribe las preguntas de seguimiento
         embedder=embedder or build_embedder(settings.foundry),
         knowledge_base=knowledge_base or build_ready_knowledge_base(settings),
-        store=InMemoryConversationStore() if chat_model else build_store(settings.cosmos),  # tests: nunca Cosmos
+        store=store,
         system_prompt=load_prompt(settings.domain),
         max_turns=settings.max_turns,
         top_k=settings.search.top_k,
@@ -217,6 +222,7 @@ def build_chat_service(
         skill=load_skill(settings.domain),
         runtime=None if chat_model else build_runtime(settings),  # con un modelo inyectado (tests), siempre ReAct
         guardrail=guardrail,
+        pending_actions=HttpPendingActions(settings.bank),
     )
 
 
@@ -227,12 +233,18 @@ def create_app(
     knowledge_base: KnowledgeBase | None = None,
     tools: Tools | None = None,
     guardrail: Guardrail | None = None,
+    *,
+    store: ConversationStore | None = None,
 ) -> FastAPI:
     settings = settings or Settings()
     if chat_model is None:  # tests: nunca telemetría
         configure_telemetry(settings)
-    chat_service = build_chat_service(settings, chat_model, embedder, knowledge_base, tools, guardrail)
+    chat_service = build_chat_service(settings, chat_model, embedder, knowledge_base, tools, guardrail, store=store)
     app = FastAPI(title=f"agent-{settings.domain}")
-    app.include_router(build_router(chat_service))
+    app.include_router(build_router(
+        chat_service,
+        portal_token=settings.io_clientes_token.get_secret_value(),
+        advisor_token=settings.agent_advisor_token.get_secret_value(),
+    ))
     app.add_exception_handler(AgentError, agent_error_handler)
     return app

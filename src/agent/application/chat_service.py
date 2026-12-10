@@ -1,15 +1,18 @@
 import json
 import logging
+import re
 import time
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from typing import Any
+from uuid import UUID, uuid4
 
 import jsonschema
 from opentelemetry import trace
 from opentelemetry.trace import Span, Status, StatusCode
 
 from agent.application.react_runtime import ReactRuntime
+from agent.application.redaction import redact_personal_data
 from agent.domain.errors import AgentError, ErrorKind
 from agent.domain.guardrail import GuardLayer, GuardVerdict
 from agent.domain.knowledge import Citation, SearchHit
@@ -17,11 +20,15 @@ from agent.domain.models import (
     AgentReply,
     AgentTurn,
     AnswerDelta,
+    Conversation,
+    ConversationSummary,
     Decision,
+    ExecutionState,
     Intent,
     IntentDetected,
     Message,
     ModelResult,
+    PendingActionRecord,
     Skill,
     ToolCall,
     ToolDefinition,
@@ -37,6 +44,7 @@ from agent.domain.ports import (
     Embedder,
     Guardrail,
     KnowledgeBase,
+    PendingActions,
     QueryRewriter,
     Tools,
 )
@@ -50,6 +58,8 @@ TOOL_MEMORY_CHARS = 600  # cuánto de cada resultado se recuerda en los turnos s
 TOOL_RETRIES = 1  # S8: una consulta que falla por conexión o timeout se reintenta una vez; una acción sensible, nunca
 TOOL_RETRY_DELAY_S = 0.5
 RETRYABLE = {ErrorKind.UPSTREAM, ErrorKind.TIMEOUT}  # fallas pasajeras del MCP; un error de negocio no mejora reintentando
+SESSION_CUSTOMER = re.compile(r"\ACliente de la sesión: (CUS-[0-9]{4})\.\n")
+RESERVED_QUERY = "Consulta reservada"
 
 REWRITE_PROMPT = (
     "Reescribe la última pregunta del cliente para que se entienda sola, sin leer la conversación. "
@@ -57,7 +67,8 @@ REWRITE_PROMPT = (
 )
 CONTEXT_HEADER = (
     "Fragmentos del corpus para la última pregunta. Si es product_question, responde solo con ellos y pon en "
-    "el campo sources los números que usaste; si no tienen la respuesta, dilo. No escribas los números dentro de la respuesta."
+    "el campo sources los identificadores de los fragmentos que usaste. Si el cliente pide un dato concreto "
+    "y aparece en los fragmentos, inclúyelo en la respuesta. Si falta, dilo."
 )
 TOOLS_HEADER = (
     "Tienes tools del banco para consultar los datos del cliente y para pedir acciones. Para datos del cliente usa las "
@@ -83,6 +94,33 @@ REFUSAL = "No puedo ayudarte con eso. Si tienes una consulta sobre nuestros prod
 
 
 @dataclass(frozen=True)
+class CustomerContext:
+    id: str
+    card_ids: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class AdvisorRequest:
+    record: PendingActionRecord
+    customer_id: str
+    messages: list[Message]
+
+    @property
+    def execution_state(self) -> ExecutionState | None:
+        if self.record.decision is not Decision.APPROVE:
+            return None
+        if self.record.execution_result is None:
+            return ExecutionState.PROCESSING
+        if self.record.execution_status == "error":
+            return ExecutionState.ERROR
+        if self.record.execution_status == "unconfirmed":
+            return ExecutionState.UNCONFIRMED
+        if _json_object(self.record.execution_result).get("status") == "registered":
+            return ExecutionState.REGISTERED
+        return ExecutionState.CONFIRMED
+
+
+@dataclass(frozen=True)
 class PreparedTurn:
     """Lo que se arma antes de llamar al modelo: la pregunta, los mensajes con el contexto y lo que se encontró."""
 
@@ -90,6 +128,7 @@ class PreparedTurn:
     messages: list[Message]
     hits: list[SearchHit]
     rewrite_usage: Usage
+    customer: CustomerContext | None = None
 
 
 class ChatService:
@@ -109,12 +148,15 @@ class ChatService:
         skill: Skill | None = None,  # S7: la skill del dominio; sin ella, todas las tools de tu dominio y MAX_TOOL_ROUNDS
         runtime: AgentRuntime | None = None,  # S7: Agent Framework; por defecto, el ciclo ReAct propio sobre model
         guardrail: Guardrail | None = None,  # S12: revisa el mensaje y la respuesta; sin él, GUARDRAILS=off
+        *,
+        pending_actions: PendingActions,
     ) -> None:
         self.guardrail = guardrail
         self.rewriter = rewriter
         self.embedder = embedder
         self.knowledge_base = knowledge_base
         self.store = store
+        self.pending_actions = pending_actions
         self.system_prompt = system_prompt
         self.max_turns = max_turns
         self.top_k = top_k
@@ -126,11 +168,79 @@ class ChatService:
         ]
         self.max_tool_rounds = skill.max_tool_rounds if skill else MAX_TOOL_ROUNDS
 
-    def handle(self, session_id: str, message: str) -> AgentTurn:
-        *_, turn = self.handle_stream(session_id, message)
+    def create_conversation(self, customer_id: str) -> ConversationSummary:
+        return self.store.create(customer_id, str(uuid4()))
+
+    def list_conversations(self, customer_id: str) -> list[ConversationSummary]:
+        return self.store.list_for_customer(customer_id)
+
+    def open_conversation(self, customer_id: str, session_id: str) -> Conversation:
+        return self.store.open(customer_id, session_id)
+
+    def conversation_customer(self, session_id: str) -> str | None:
+        return self.store.find_customer(session_id)
+
+    def list_advisor_requests(self, *, attended: bool, limit: int, offset: int) -> tuple[list[AdvisorRequest], int | None]:
+        items: list[AdvisorRequest] = []
+        visible = 0
+        bank_offset = 0
+        batch_size = 100
+        while True:
+            rows = self.pending_actions.list_actions(attended=attended, limit=batch_size, offset=bank_offset)
+            for row in rows:
+                request = self._verified_request(row)
+                if request is None:
+                    continue
+                visible += 1
+                if visible <= offset:
+                    continue
+                if len(items) == limit:
+                    return items, offset + limit
+                items.append(request)
+            if len(rows) < batch_size:
+                return items, None
+            bank_offset += len(rows)
+
+    def advisor_request(self, session_id: str, action_id: str) -> AdvisorRequest:
+        row = self.pending_actions.get(session_id, action_id)
+        request = self._verified_request(row) if row else None
+        if request is None:
+            raise _action_not_found(action_id)
+        return request
+
+    def _verified_request(self, row: PendingActionRecord) -> AdvisorRequest | None:
+        try:
+            UUID(row.session_id)
+            customer_id = row.customer_id or self.conversation_customer(row.session_id)
+            if customer_id is None or not re.fullmatch(r"CUS-[0-9]{4}", customer_id):
+                return None
+            if row.call.arguments.get("customer_id", customer_id) != customer_id:
+                return None
+            conversation = self.open_conversation(customer_id, row.session_id)
+        except ValueError:
+            return None
+        except AgentError as error:
+            if error.kind is ErrorKind.NOT_FOUND:
+                return None
+            raise
+        if row.customer_id is None:
+            # Las filas anteriores a la migración no tienen marcador de solicitud en el historial.
+            published = conversation.summary.updated_at >= row.created_at and any(
+                message["role"] == "assistant" for message in conversation.messages
+            )
+        else:
+            published = any(message.get("pending_action_id") == row.call.id for message in conversation.messages)
+        if not published:
+            return None
+        return AdvisorRequest(row, customer_id, conversation.messages)
+
+    def handle(self, session_id: str, message: str, *, customer: CustomerContext | None = None) -> AgentTurn:
+        *_, turn = self.handle_stream(session_id, message, customer=customer)
         return turn
 
-    def handle_stream(self, session_id: str, message: str) -> Iterator[TurnEvent]:
+    def handle_stream(
+        self, session_id: str, message: str, *, customer: CustomerContext | None = None,
+    ) -> Iterator[TurnEvent]:
         """Entrega la respuesta mientras el modelo la escribe; el último evento es el AgentTurn.
 
         Reescribir y buscar ocurren aquí mismo, antes de devolver los eventos: si fallan, el AgentError sale de inmediato
@@ -142,50 +252,109 @@ class ChatService:
         span = tracer.start_span("chat.turn", attributes={"session.id": session_id})
         try:
             with trace.use_span(span, record_exception=False, set_status_on_exception=False):
+                conversation = self.open_conversation(customer.id, session_id) if customer else None
                 if self.guardrail and self._guard(span, self.guardrail.check_input, message).blocked:
-                    # S12: no se busca, no se llama al modelo ni a las tools, y el ataque no queda en el historial
                     log.warning("trayectoria %s: bloqueado por el guardrail de entrada", session_id)
+                    if customer:
+                        self.store.append_turn(session_id, [
+                            {"role": "user", "content": RESERVED_QUERY},
+                            {"role": "assistant", "content": REFUSAL},
+                        ], customer_id=customer.id)
                     return _traced(span, _streamed(_refusal(GuardLayer.INPUT)))
-                prepared = self._prepare(session_id, message)  # la búsqueda queda dentro del turno
+                history = conversation.messages if conversation else self.store.get(session_id)
+                prepared = self._prepare(history, message, customer)
         except Exception as error:
             _failed(span, error)
             span.end()
             raise
         return _traced(span, self._answer(session_id, prepared, self.tool_definitions, self.max_tool_rounds, span))
 
-    def resolve(self, session_id: str, action_id: str, decision: Decision) -> AgentTurn:
+    def resolve(
+        self, session_id: str, action_id: str, decision: Decision, *, customer_id: str | None = None,
+        advisor: str | None = None, reason: str | None = None,
+    ) -> AgentTurn:
         """S8: el asesor aprueba o rechaza la acción sensible pendiente; el modelo le cuenta al cliente qué pasó."""
         attributes = {"session.id": session_id, "agent.decision": decision.value}
         with tracer.start_as_current_span(  # S10: la decisión es su propio span, como un turno
             "chat.decision", attributes=attributes, record_exception=False, set_status_on_exception=False
         ) as span:
             try:
-                turn = self._decide(session_id, action_id, decision, span)
+                turn = self._decide(session_id, action_id, decision, span, customer_id, advisor=advisor, reason=reason)
             except Exception as error:
                 _failed(span, error)
                 raise
             _record(span, turn)
             return turn
 
-    def _decide(self, session_id: str, action_id: str, decision: Decision, span: Span) -> AgentTurn:
-        call = self.store.pending(session_id)
-        if call is None or call.id != action_id:
-            raise AgentError(ErrorKind.NOT_FOUND, f"no hay una acción pendiente {action_id} en esta sesión")
-        self.store.set_pending(session_id, None)  # checkpoint: se decide una sola vez, aunque el pedido llegue dos veces
-        if decision is Decision.APPROVE:
-            # no se reintenta sola: podría hacerse dos veces
-            result = _traced_tool(call, span, lambda: self._call(call, retries=0, unavailable=UNCONFIRMED))
+    def _decide(
+        self, session_id: str, action_id: str, decision: Decision, span: Span, customer_id: str | None,
+        *, advisor: str | None, reason: str | None,
+    ) -> AgentTurn:
+        row = self.pending_actions.get(session_id, action_id)
+        if row is None or (row.customer_id is not None and row.customer_id != customer_id):
+            raise _action_not_found(action_id)
+        if customer_id is not None:
+            request = self._verified_request(row)
+            if request is None or request.customer_id != customer_id:
+                raise _action_not_found(action_id)
+        if decision is Decision.APPROVE and self.tools is None:
+            if row.decision is None:
+                raise AgentError(ErrorKind.UPSTREAM, "El servicio del banco no está disponible para aprobar la acción.")
+            call = None
+        else:
+            call = self.pending_actions.decide(session_id, action_id, decision, advisor=advisor, reason=reason)
+        if call is None:
+            if customer_id is None:
+                raise _action_not_found(action_id)
+            result = self._previous_decision(session_id, action_id, decision)
+        elif decision is Decision.APPROVE:
+            result = _traced_tool(call, span, lambda: self._execute_approved(session_id, call))
         else:
             result = ToolResult(call=call, status=ToolStatus.REJECTED, content=REJECTED)
-        # checkpoint: lo que pasó en el banco queda en la memoria antes de llamar al modelo, aunque el modelo falle después
-        self.store.append(session_id, {"role": "system", "content": _tool_memory([result])})
-        log.info("trayectoria %s: decisión del asesor → %s %s", session_id, call.name, result.status)
+        log.info("trayectoria %s: decisión del asesor → %s %s", session_id, result.call.name, result.status)
+        memory = {"role": "system", "content": _tool_memory([result])}
+        if customer_id is not None:
+            answer = _decision_answer(result, decision)
+            memory["resolved_action_id"] = action_id
+            self.store.append_turn(session_id, [memory, {"role": "assistant", "content": answer}], customer_id=customer_id)
+            return AgentTurn(
+                reply=AgentReply(intent=Intent.SENSITIVE_ACTION, answer=answer, sources=[]), usage=Usage(), tools=[result],
+            )
 
+        # La consola usa el modelo para explicar el resultado. Guarda primero lo que devolvió el banco.
+        self.store.append(session_id, memory)
         recent = self.store.get(session_id)[-self.max_turns * 2 :]
         decided: Message = {"role": "system", "content": DECISION_HEADER}
         prepared = PreparedTurn(user=None, messages=[*self._system(), *recent, decided], hits=[], rewrite_usage=Usage())
         *_, turn = self._answer(session_id, prepared, tools=[], max_rounds=1, span=span)  # sin tools: solo cuenta lo que pasó
         return turn.model_copy(update={"tools": [result]})
+
+    def _previous_decision(self, session_id: str, action_id: str, decision: Decision) -> ToolResult:
+        outcome = self.pending_actions.outcome(session_id, action_id)
+        if outcome is None or outcome.decision is not decision:
+            raise _action_not_found(action_id)
+        if decision is Decision.REJECT:
+            return ToolResult(call=outcome.call, status=ToolStatus.REJECTED, content=REJECTED)
+        if outcome.execution_result is None:
+            raise AgentError(ErrorKind.CONFLICT, "La aprobación se registró y el resultado todavía no está disponible.")
+        status = ToolStatus.OK if outcome.execution_status == "ok" else ToolStatus.ERROR
+        return ToolResult(call=outcome.call, status=status, content=outcome.execution_result)
+
+    def _execute_approved(self, session_id: str, call: ToolCall) -> ToolResult:
+        assert self.tools is not None
+        try:
+            result = self.tools.call(call)
+        except AgentError as error:
+            if error.kind not in RETRYABLE:
+                raise
+            log.warning("No se pudo confirmar la ejecución de %s: %s", call.name, error)
+            confirmed = False
+        else:
+            confirmed = result.status is not ToolStatus.OK or bool(_tool_data(result))
+        if not confirmed:
+            result = _error(call, UNCONFIRMED)
+        self.pending_actions.record_result(session_id, result, confirmed=confirmed)
+        return result
 
     def _system(self) -> list[Message]:
         system: list[Message] = [{"role": "system", "content": self.system_prompt}]
@@ -195,9 +364,16 @@ class ChatService:
             system.append({"role": "system", "content": self.skill.instructions})
         return system
 
-    def _prepare(self, session_id: str, message: str) -> PreparedTurn:
+    def _prepare(self, history: list[Message], message: str, customer: CustomerContext | None) -> PreparedTurn:
         user: Message = {"role": "user", "content": message}
-        recent = self.store.get(session_id)[-self.max_turns * 2 :]
+        recent = history[-self.max_turns * 2 :]
+        system = self._system()
+        if customer:
+            recent = [{"role": entry["role"], "content": entry["content"]} for entry in recent]
+            system.append({
+                "role": "system",
+                "content": f"Cliente autenticado: {customer.id}. Tarjetas autorizadas: {', '.join(customer.card_ids) or 'ninguna'}.",
+            })
 
         query, rewrite_usage = message, Usage()
         if recent:  # la primera pregunta ya se entiende sola: no se gasta una llamada en reescribirla
@@ -206,18 +382,23 @@ class ChatService:
         hits = self.knowledge_base.search(query, self.embedder.embed([query])[0], self.top_k)
 
         context: Message = {"role": "system", "content": _context_message(hits)}
-        messages = [*self._system(), *recent, context, user]
-        return PreparedTurn(user=user, messages=messages, hits=hits, rewrite_usage=rewrite_usage)
+        messages = [*system, *recent, context, user]
+        return PreparedTurn(user=user, messages=messages, hits=hits, rewrite_usage=rewrite_usage, customer=customer)
 
     def _answer(
         self, session_id: str, prepared: PreparedTurn, tools: list[ToolDefinition], max_rounds: int, span: Span
     ) -> Iterator[TurnEvent]:
         used: list[ToolResult] = []
-        waiting = self.store.pending(session_id)
+        waiting = self.pending_actions.pending(session_id) if tools else None
+        # Las sesiones antiguas pueden incluir el prefijo. La identidad verificada del portal siempre tiene prioridad.
+        customer_id = prepared.customer.id if prepared.customer else None
+        if customer_id is None and prepared.user is not None:
+            if context := SESSION_CUSTOMER.match(prepared.user["content"]):
+                customer_id = context[1]
 
         def run_tool(call: ToolCall) -> ToolResult:
             nonlocal waiting
-            result = _traced_tool(call, span, lambda: self._run(call, tools, waiting))
+            result = _traced_tool(call, span, lambda: self._run(call, tools, waiting, customer_id, prepared.customer))
             if result.status is ToolStatus.PENDING_APPROVAL:
                 waiting = call
             return result
@@ -273,32 +454,52 @@ class ChatService:
             })
         return verdict
 
-    def _run(self, call: ToolCall, tools: list[ToolDefinition], waiting: ToolCall | None) -> ToolResult:
+    def _run(
+        self, call: ToolCall, tools: list[ToolDefinition], waiting: ToolCall | None, customer_id: str | None,
+        customer: CustomerContext | None,
+    ) -> ToolResult:
         """Las reglas de cada tool que pide el modelo, con cualquier runtime: que exista, sus argumentos y si es sensible."""
         definition = next((tool for tool in tools if tool.name == call.name), None)
         if definition is None or self.tools is None:  # una tool fuera de la skill tampoco existe para el modelo
             return _error(call, f"La tool {call.name} no existe.")
         if problem := _invalid_arguments(call.arguments, definition.parameters):  # input inválido: no llega al MCP
             return _error(call, f"Argumentos inválidos para {call.name}: {problem}. Corrígelos o pregúntale al cliente.")
+        if customer_id and "customer_id" in call.arguments and call.arguments["customer_id"] != customer_id:
+            return _error(call, "Solo puedes consultar o solicitar acciones para el cliente de la sesión.")
+        if customer and "card_id" in call.arguments and call.arguments["card_id"] not in customer.card_ids:
+            return _error(call, "La tarjeta no pertenece al cliente de la sesión.")
         if definition.sensitive:  # S8: no se ejecuta; queda esperando al asesor
             if waiting is not None:
                 return _error(call, ONE_PENDING)
+            if customer and call.name == "request_fee_refund" and not self._owns_fee(customer, call):
+                return _error(call, "No se pudo verificar que la comisión pertenezca al cliente de la sesión.")
             return ToolResult(call=call, status=ToolStatus.PENDING_APPROVAL, content=_pending(call))
-        return self._call(call, retries=TOOL_RETRIES)
+        result = self._call(call)
+        if customer and call.name in {"get_claim_status", "get_request_status"}:
+            if _tool_data(result).get("customer_id") != customer.id:
+                return _error(call, "No se encontró esa solicitud para el cliente de la sesión.")
+        return result
 
-    def _call(self, call: ToolCall, retries: int, unavailable: str = UNAVAILABLE) -> ToolResult:
+    def _owns_fee(self, customer: CustomerContext, call: ToolCall) -> bool:
+        lookup = ToolCall(id=call.id, name="get_charged_fees", arguments={"customer_id": customer.id})
+        fees = _tool_data(self._call(lookup)).get("result", [])
+        return isinstance(fees, list) and any(
+            isinstance(fee, dict) and fee.get("id") == call.arguments.get("fee_id") for fee in fees
+        )
+
+    def _call(self, call: ToolCall) -> ToolResult:
         """Ejecuta en el MCP. Una falla pasajera se reintenta; si sigue, el modelo se entera y el turno sigue."""
-        assert self.tools is not None  # _run y resolve solo llegan aquí con tools
-        for attempt in range(1, retries + 2):
+        assert self.tools is not None  # _run solo llega aquí con tools
+        for attempt in range(1, TOOL_RETRIES + 2):
             try:
                 return self.tools.call(call)
             except AgentError as error:
                 if error.kind not in RETRYABLE:
                     raise
-                log.warning("tool %s falló (intento %d de %d): %s", call.name, attempt, retries + 1, error)
-                if attempt <= retries:
+                log.warning("tool %s falló (intento %d de %d): %s", call.name, attempt, TOOL_RETRIES + 1, error)
+                if attempt <= TOOL_RETRIES:
                     time.sleep(TOOL_RETRY_DELAY_S)
-        return _error(call, unavailable)
+        return _error(call, UNAVAILABLE)
 
     def _finish(
         self, session_id: str, prepared: PreparedTurn, result: ModelResult, blocked: GuardLayer | None,
@@ -307,28 +508,86 @@ class ChatService:
         # se guarda solo si el modelo terminó de responder: un error, aunque sea a mitad del streaming, no deja turnos
         # a medias. El contexto no se guarda: cada turno busca de nuevo, y el historial no crece con fragmentos viejos.
         # Los datos de las tools sí (memoria de trabajo): "pide la devolución de esa" necesita el FEE del turno anterior
-        if prepared.user is not None:
-            self.store.append(session_id, prepared.user)
-        if tools and not blocked:  # S12: lo que trajeron las tools de un turno bloqueado no queda para los siguientes
-            self.store.append(session_id, {"role": "system", "content": _tool_memory(tools)})
-        self.store.append(session_id, {"role": "assistant", "content": result.reply.answer})
-        # la acción sensible espera al asesor solo si el turno terminó: un turno cortado no deja nada pendiente.
-        # S12: un turno bloqueado tampoco: el cliente no supo de la acción
         pending = None if blocked else next(
             (tool.call for tool in tools if tool.status is ToolStatus.PENDING_APPROVAL), None)
-        if pending:
-            self.store.set_pending(session_id, pending)
+        customer_id = prepared.customer.id if prepared.customer else None
+        if pending and not self.pending_actions.save(session_id, pending, customer_id=customer_id):
+            raise AgentError(ErrorKind.CONFLICT, "La solicitud ya existe o la sesión tiene una acción pendiente.")
+        citations = _citations_from(result.reply.sources, prepared.hits)
+        messages: list[Message] = []
+        title = None
+        if prepared.user is not None:
+            if prepared.customer and blocked:
+                messages.append({"role": "user", "content": RESERVED_QUERY})
+            else:
+                messages.append(prepared.user)
+                if prepared.customer and result.reply.intent not in {Intent.GREETING, Intent.OUT_OF_SCOPE}:
+                    title = _conversation_title(prepared.user["content"])
+        if not blocked:
+            executed = [tool for tool in tools if tool.status is not ToolStatus.PENDING_APPROVAL]
+            if executed:
+                messages.append({"role": "system", "content": _tool_memory(executed)})
+        assistant: Message = {"role": "assistant", "content": result.reply.answer}
+        if customer_id is not None and pending is not None:
+            assistant["pending_action_id"] = pending.id
+        if prepared.customer and citations:
+            assistant["citations"] = [citation.model_dump(mode="json") for citation in citations]
+        messages.append(assistant)
+        self.store.append_turn(session_id, messages, customer_id=customer_id, title=title)
         if prepared.user is not None:  # el turno de la decisión del asesor ya dejó su trayectoria en resolve
             log.info("trayectoria %s: %s → respuesta %s", session_id, _trajectory(tools), result.reply.intent)
         return AgentTurn(
             reply=result.reply,
             usage=prepared.rewrite_usage + result.usage,
-            citations=_citations_from(result.reply.sources, prepared.hits),
+            citations=citations,
             tools=[] if blocked else tools,  # S12: los datos de las tools de un turno bloqueado no salen por la API
             pending_action=pending,
             hits=prepared.hits,
             blocked=blocked,
         )
+
+
+def _conversation_title(message: str) -> str:
+    text = " ".join(redact_personal_data(message).split())
+    return text if len(text) <= 72 else text[:71].rstrip() + "…"
+
+
+def _action_not_found(action_id: str) -> AgentError:
+    return AgentError(ErrorKind.NOT_FOUND, f"no hay una acción pendiente {action_id} en esta sesión")
+
+
+def _tool_data(result: ToolResult) -> dict[str, Any]:
+    if result.status is ToolStatus.OK:
+        return _json_object(result.content)
+    return {}
+
+
+def _json_object(content: str) -> dict[str, Any]:
+    try:
+        data = json.loads(content)
+    except ValueError:
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _decision_answer(result: ToolResult, decision: Decision) -> str:
+    if decision is Decision.REJECT:
+        return "El asesor rechazó la solicitud. La acción no se ejecutó."
+    if result.status is ToolStatus.OK:
+        status = _tool_data(result).get("status")
+        match status:
+            case "registered":
+                detail = "El banco registró la solicitud."
+            case "blocked":
+                detail = "La tarjeta quedó bloqueada de forma definitiva."
+            case "temporarily_blocked":
+                detail = "La tarjeta quedó bloqueada temporalmente."
+            case "active" if result.call.name == "unblock_card_temp":
+                detail = "La tarjeta quedó activa."
+            case _:
+                detail = "El banco confirmó la operación."
+        return f"El asesor aprobó la solicitud. {detail}"
+    return "El asesor aprobó la solicitud. El banco no confirmó que la acción se haya completado."
 
 
 REFUSAL_REPLY = AgentReply(intent=Intent.OUT_OF_SCOPE, answer=REFUSAL, sources=[])
