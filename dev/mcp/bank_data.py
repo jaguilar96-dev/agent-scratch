@@ -16,7 +16,6 @@ from bank_models import (
     CreditProfile,
     Customer,
     ServiceRequest,
-    Transaction,
 )
 
 CUSTOMERS = [
@@ -38,30 +37,6 @@ CREDIT_LINES = {
     "CRD-2001": CreditLine(card_id="CRD-2001", limit=3000, used=1240.5, available=1759.5, max_eligible=4500, currency="PEN"),
     "CRD-2002": CreditLine(card_id="CRD-2002", limit=12000, used=3100, available=8900, max_eligible=15000, currency="PEN"),
     "CRD-2003": CreditLine(card_id="CRD-2003", limit=25000, used=18200, available=6800, max_eligible=25000, currency="PEN"),
-}
-
-# CUS-1001 tiene el cargo duplicado del caso del curso: dos consumos iguales en el mismo comercio y el mismo día.
-TRANSACTIONS = {
-    "CUS-1001": [
-        Transaction(id="TRX-3001", date=date(2026, 10, 20), description="SUPERMERCADO DEMO SAN ISIDRO", amount=-186.4,
-                    currency="PEN", card_id="CRD-2001", channel="pos"),
-        Transaction(id="TRX-3002", date=date(2026, 10, 20), description="SUPERMERCADO DEMO SAN ISIDRO", amount=-186.4,
-                    currency="PEN", card_id="CRD-2001", channel="pos"),
-        Transaction(id="TRX-3003", date=date(2026, 10, 18), description="RETIRO CAJERO OTRO BANCO", amount=-200,
-                    currency="PEN", card_id=None, channel="atm"),
-        Transaction(id="TRX-3004", date=date(2026, 10, 15), description="ABONO DE HABERES", amount=3500,
-                    currency="PEN", card_id=None, channel="transfer"),
-    ],
-    "CUS-1002": [
-        Transaction(id="TRX-3101", date=date(2026, 10, 22), description="COMPRA ONLINE TIENDA DESCONOCIDA", amount=-1450,
-                    currency="USD", card_id="CRD-2002", channel="ecommerce"),
-        Transaction(id="TRX-3102", date=date(2026, 10, 21), description="RESTAURANTE DEMO MIRAFLORES", amount=-98,
-                    currency="PEN", card_id="CRD-2002", channel="pos"),
-    ],
-    "CUS-1003": [
-        Transaction(id="TRX-3201", date=date(2026, 10, 19), description="TRANSFERENCIA INTERBANCARIA", amount=-2500,
-                    currency="PEN", card_id=None, channel="transfer"),
-    ],
 }
 
 FEES = {
@@ -112,7 +87,6 @@ def fresh_state() -> dict:
         "customers": {customer.id: customer for customer in CUSTOMERS},
         "cards": {card.id: card for card in CARDS},
         "credit_lines": CREDIT_LINES,
-        "transactions": TRANSACTIONS,
         "fees": FEES,
         "claims": {claim.id: claim for claim in CLAIMS},
         "credit_profiles": CREDIT_PROFILES,

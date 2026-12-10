@@ -56,6 +56,12 @@ El mock de Foundry, el agente y el chat corren cada uno en su propia terminal. `
 
 El paso a paso de cada sesión (configuración, ejecución, pruebas y problemas frecuentes) está en el repo de labs del workshop.
 
+### Movimientos demo con SQLite
+
+Ejecuta `uv run python dev/mcp/mock_mcp.py` en su propia terminal y configura `MCP_URL=http://127.0.0.1:8200/mcp` en el agente. El MCP crea `data/bank.sqlite3` en el primer arranque con 157 movimientos ficticios. La base conserva sus datos cuando lo reinicias.
+
+Con `DOMAIN=fraud`, prueba en el chat «Soy CUS-1001. No reconozco la operación OP-781245 por S/ 24.90 del 15/10/2026. Veo GOOG*YT. ¿Qué es y ya me lo cobraron antes?». La consulta de detalle identifica YouTube Premium y el historial devuelve los seis cobros del comercio entre mayo y octubre de 2026. En `io-clientes`, el código de cliente ya viene de la sesión.
+
 ## Arquitectura
 
 ```

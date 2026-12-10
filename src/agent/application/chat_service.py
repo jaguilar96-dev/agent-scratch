@@ -1,5 +1,6 @@
 import json
 import logging
+import re
 import time
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
@@ -50,6 +51,7 @@ TOOL_MEMORY_CHARS = 600  # cuánto de cada resultado se recuerda en los turnos s
 TOOL_RETRIES = 1  # S8: una consulta que falla por conexión o timeout se reintenta una vez; una acción sensible, nunca
 TOOL_RETRY_DELAY_S = 0.5
 RETRYABLE = {ErrorKind.UPSTREAM, ErrorKind.TIMEOUT}  # fallas pasajeras del MCP; un error de negocio no mejora reintentando
+SESSION_CUSTOMER = re.compile(r"\ACliente de la sesión: (CUS-[0-9]{4})\.\n")
 
 REWRITE_PROMPT = (
     "Reescribe la última pregunta del cliente para que se entienda sola, sin leer la conversación. "
@@ -214,10 +216,13 @@ class ChatService:
     ) -> Iterator[TurnEvent]:
         used: list[ToolResult] = []
         waiting = self.store.pending(session_id)
+        # io-clientes antepone el cliente de su sesión autenticada; el chat de consola no usa este prefijo.
+        context = SESSION_CUSTOMER.match(prepared.user["content"]) if prepared.user is not None else None
+        customer_id = context[1] if context else None
 
         def run_tool(call: ToolCall) -> ToolResult:
             nonlocal waiting
-            result = _traced_tool(call, span, lambda: self._run(call, tools, waiting))
+            result = _traced_tool(call, span, lambda: self._run(call, tools, waiting, customer_id))
             if result.status is ToolStatus.PENDING_APPROVAL:
                 waiting = call
             return result
@@ -273,13 +278,17 @@ class ChatService:
             })
         return verdict
 
-    def _run(self, call: ToolCall, tools: list[ToolDefinition], waiting: ToolCall | None) -> ToolResult:
+    def _run(
+        self, call: ToolCall, tools: list[ToolDefinition], waiting: ToolCall | None, customer_id: str | None,
+    ) -> ToolResult:
         """Las reglas de cada tool que pide el modelo, con cualquier runtime: que exista, sus argumentos y si es sensible."""
         definition = next((tool for tool in tools if tool.name == call.name), None)
         if definition is None or self.tools is None:  # una tool fuera de la skill tampoco existe para el modelo
             return _error(call, f"La tool {call.name} no existe.")
         if problem := _invalid_arguments(call.arguments, definition.parameters):  # input inválido: no llega al MCP
             return _error(call, f"Argumentos inválidos para {call.name}: {problem}. Corrígelos o pregúntale al cliente.")
+        if customer_id and "customer_id" in call.arguments and call.arguments["customer_id"] != customer_id:
+            return _error(call, "Solo puedes consultar o solicitar acciones para el cliente de la sesión.")
         if definition.sensitive:  # S8: no se ejecuta; queda esperando al asesor
             if waiting is not None:
                 return _error(call, ONE_PENDING)

@@ -1,12 +1,13 @@
-"""MCP simulado para desarrollo: las 15 tools de bank-mcp con el mismo contrato, sobre datos sintéticos en memoria.
+"""MCP simulado para desarrollo, con movimientos sintéticos en SQLite.
 
 Arranque: uv run python dev/mcp/mock_mcp.py        (Streamable HTTP en http://127.0.0.1:8200/mcp)
 Dominio: el header X-Bank-Domain (fees, cards, fraud, loans, support) deja ver solo las tools de ese dominio, como el MCP
-compartido. Sin el header se ven las 15.
+compartido. El mock local ofrece además el detalle y el historial de movimientos.
 """
 
 from datetime import timedelta
 from itertools import count
+from pathlib import Path
 from typing import Annotated
 
 from bank_data import fresh_state
@@ -22,9 +23,11 @@ from bank_models import (
     Customer,
     LoanApplication,
     LoanSimulation,
+    MerchantCharge,
     RefundRequest,
     ServiceRequest,
     Transaction,
+    TransactionDetails,
 )
 from fastmcp import FastMCP
 from fastmcp.exceptions import ToolError
@@ -32,15 +35,20 @@ from fastmcp.server.auth import AuthContext
 from fastmcp.server.dependencies import get_http_headers
 from mcp.types import ToolAnnotations
 from pydantic import Field
+from transaction_store import TransactionStore
 
 PORT = 8200
 DOMAINS = ("fees", "cards", "fraud", "loans", "support")
 DOMAIN_HEADER = "x-bank-domain"
 CLAIM_RESPONSE_DAYS = 30
+TRANSACTIONS_DB = Path(__file__).resolve().parents[2] / "data" / "bank.sqlite3"
 
 CustomerId = Annotated[str, Field(description="Código del cliente, por ejemplo CUS-1001.", pattern=r"^CUS-\d{4}$")]
 CardId = Annotated[str, Field(description="Código de la tarjeta, por ejemplo CRD-2001.", pattern=r"^CRD-\d{4}$")]
 Reason = Annotated[str, Field(description="Motivo, con las palabras del cliente.", min_length=5)]
+MovementReference = Annotated[str, Field(
+    description="Número de operación visible (OP-781245) o ID del movimiento (TRX-3002).", min_length=1, max_length=40,
+)]
 
 INSTRUCTIONS = (
     "Tools del Banco Demo (ficticio). Las de solo lectura consultan datos del cliente; las demás registran una operación "
@@ -64,8 +72,9 @@ def monthly_installment(amount: float, term_months: int, annual_rate: float) -> 
     return round(amount * monthly_rate / (1 - (1 + monthly_rate) ** -term_months), 2)
 
 
-def create_server() -> FastMCP:
+def create_server(db_path: Path | None = None) -> FastMCP:
     state = fresh_state()
+    transactions = TransactionStore(db_path if db_path is not None else TRANSACTIONS_DB)
     ids = count(9001)
     mcp = FastMCP("mock-mcp", instructions=INSTRUCTIONS)
 
@@ -89,6 +98,13 @@ def create_server() -> FastMCP:
     def card(card_id: str) -> Card:
         return found("cards", card_id, "La tarjeta")
 
+    def movement(customer_id: str, reference: str) -> TransactionDetails:
+        customer(customer_id)
+        transaction = transactions.find(customer_id, reference.strip().upper())
+        if transaction is None:
+            raise ToolError(f"No se encontró el movimiento {reference} para el cliente {customer_id}")
+        return transaction
+
     # ---------- fees · tarifario y comisiones ----------
     @tool("fees", "fraud", read_only=True)
     async def get_transactions(customer_id: CustomerId,
@@ -96,7 +112,21 @@ def create_server() -> FastMCP:
                                ) -> list[Transaction]:
         """Últimos movimientos del cliente, del más reciente al más antiguo. Un monto negativo es un cargo."""
         customer(customer_id)
-        return state["transactions"].get(customer_id, [])[:limit]
+        return transactions.recent(customer_id, limit)
+
+    @tool("fees", "fraud", read_only=True)
+    async def get_transaction_details(customer_id: CustomerId, reference: MovementReference) -> TransactionDetails:
+        """Detalle de un movimiento por número de operación o ID: descriptor original, comercio y servicio si está disponible."""
+        return movement(customer_id, reference)
+
+    @tool("fees", "fraud", read_only=True)
+    async def get_merchant_history(
+        customer_id: CustomerId,
+        reference: MovementReference,
+        limit: Annotated[int, Field(ge=1, le=50, description="Máximo de cargos del mismo comercio.")] = 12,
+    ) -> list[MerchantCharge]:
+        """Cargos del cliente en el comercio del movimiento indicado, hasta su fecha inclusive, del más reciente al más antiguo."""
+        return transactions.merchant_history(customer_id, movement(customer_id, reference), limit)
 
     @tool("fees", read_only=True)
     async def get_charged_fees(customer_id: CustomerId) -> list[ChargedFee]:
@@ -188,11 +218,11 @@ def create_server() -> FastMCP:
                          reason: Reason) -> Claim:
         """Registra un reclamo por un movimiento del cliente. Acción sensible."""
         customer(customer_id)
-        transaction = next((t for t in state["transactions"].get(customer_id, []) if t.id == transaction_id), None)
+        transaction = transactions.find(customer_id, transaction_id)
         if transaction is None:
             raise ToolError(f"El movimiento {transaction_id} no es del cliente {customer_id}")
         opened = transaction.date + timedelta(days=8)  # fecha ficticia y fija: los datos son de octubre de 2026
-        claim = Claim(id=f"CLM-{next(ids)}", customer_id=customer_id, transaction_id=transaction_id, reason=reason,
+        claim = Claim(id=f"CLM-{next(ids)}", customer_id=customer_id, transaction_id=transaction.id, reason=reason,
                       status="registered", opened_on=opened, response_due_on=opened + timedelta(days=CLAIM_RESPONSE_DAYS))
         state["claims"][claim.id] = claim
         return claim

@@ -25,6 +25,23 @@ class Transaction(BaseModel):
     channel: str
 
 
+class TransactionDetails(Transaction):
+    operation_number: str
+    statement_code: str
+    merchant: str | None
+    service: str | None
+    category: str
+    card_last4: str | None
+
+
+class MerchantCharge(BaseModel):
+    operation_number: str
+    date: date
+    amount: float
+    currency: str
+    service: str | None
+
+
 class ChargedFee(BaseModel):
     id: str
     date: date

@@ -12,12 +12,14 @@ from fakes import (
     ToolCallingChatModel,
 )
 from fastapi.testclient import TestClient
+from mock_mcp import create_server
 
 from agent.domain.errors import ErrorKind
 from agent.domain.knowledge import Chunk
 from agent.domain.models import ToolCall
 from agent.infrastructure.bootstrap import create_app
 from agent.infrastructure.config.settings import FoundrySettings, Settings
+from agent.infrastructure.mcp.mcp_tools import McpTools
 
 
 def make_client(chat_model, chunks: list[Chunk] | None = None, tools: FakeTools | None = None) -> TestClient:
@@ -55,6 +57,30 @@ def test_chat_keeps_session_id():
     first = client.post("/chat", json={"message": "Hola"}).json()
     second = client.post("/chat", json={"session_id": first["session_id"], "message": "Gracias"}).json()
     assert second["session_id"] == first["session_id"]
+
+
+@pytest.mark.parametrize("customer_id", ["CUS-1001", "CUS-1002"])
+def test_chat_queries_subscription_for_session_customer_only(tmp_path, customer_id):
+    arguments = {"customer_id": customer_id, "reference": "OP-781245"}
+    model = ToolCallingChatModel(
+        ToolCall(id="details", name="get_transaction_details", arguments=arguments),
+        ToolCall(id="history", name="get_merchant_history", arguments=arguments),
+    )
+    settings = Settings(_env_file=None, domain="fraud", foundry=FoundrySettings(_env_file=None, auth_provider="api_key"))
+    tools = McpTools(create_server(tmp_path / "bank.sqlite3"))
+    app = create_app(chat_model=model, settings=settings, embedder=FakeEmbedder(),
+                     knowledge_base=FakeKnowledgeBase(), tools=tools)
+    response = TestClient(app).post("/chat", json={"message": "Cliente de la sesión: CUS-1001.\nNo reconozco OP-781245."})
+    assert response.status_code == 200
+    detail, history = response.json()["tools"]
+    if customer_id == "CUS-1001":
+        assert detail["status"] == history["status"] == "ok"
+        assert json.loads(detail["content"])["service"] == "YouTube Premium"
+        assert len(json.loads(history["content"])["result"]) == 6
+    else:
+        assert detail["status"] == history["status"] == "error"
+        assert "cliente de la sesión" in detail["content"]
+        assert "cliente de la sesión" in history["content"]
 
 
 def test_chat_returns_citations():
