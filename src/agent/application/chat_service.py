@@ -5,7 +5,7 @@ import time
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from typing import Any
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import jsonschema
 from opentelemetry import trace
@@ -23,10 +23,12 @@ from agent.domain.models import (
     Conversation,
     ConversationSummary,
     Decision,
+    ExecutionState,
     Intent,
     IntentDetected,
     Message,
     ModelResult,
+    PendingActionRecord,
     Skill,
     ToolCall,
     ToolDefinition,
@@ -97,6 +99,27 @@ class CustomerContext:
 
 
 @dataclass(frozen=True)
+class AdvisorRequest:
+    record: PendingActionRecord
+    customer_id: str
+    messages: list[Message]
+
+    @property
+    def execution_state(self) -> ExecutionState | None:
+        if self.record.decision is not Decision.APPROVE:
+            return None
+        if self.record.execution_result is None:
+            return ExecutionState.PROCESSING
+        if self.record.execution_status == "error":
+            return ExecutionState.ERROR
+        if self.record.execution_status == "unconfirmed":
+            return ExecutionState.UNCONFIRMED
+        if _json_object(self.record.execution_result).get("status") == "registered":
+            return ExecutionState.REGISTERED
+        return ExecutionState.CONFIRMED
+
+
+@dataclass(frozen=True)
 class PreparedTurn:
     """Lo que se arma antes de llamar al modelo: la pregunta, los mensajes con el contexto y lo que se encontró."""
 
@@ -156,6 +179,60 @@ class ChatService:
     def conversation_customer(self, session_id: str) -> str | None:
         return self.store.find_customer(session_id)
 
+    def list_advisor_requests(self, *, attended: bool, limit: int, offset: int) -> tuple[list[AdvisorRequest], int | None]:
+        items: list[AdvisorRequest] = []
+        visible = 0
+        bank_offset = 0
+        batch_size = 100
+        while True:
+            rows = self.pending_actions.list_actions(attended=attended, limit=batch_size, offset=bank_offset)
+            for row in rows:
+                request = self._verified_request(row)
+                if request is None:
+                    continue
+                visible += 1
+                if visible <= offset:
+                    continue
+                if len(items) == limit:
+                    return items, offset + limit
+                items.append(request)
+            if len(rows) < batch_size:
+                return items, None
+            bank_offset += len(rows)
+
+    def advisor_request(self, session_id: str, action_id: str) -> AdvisorRequest:
+        row = self.pending_actions.get(session_id, action_id)
+        request = self._verified_request(row) if row else None
+        if request is None:
+            raise _action_not_found(action_id)
+        return request
+
+    def _verified_request(self, row: PendingActionRecord) -> AdvisorRequest | None:
+        try:
+            UUID(row.session_id)
+            customer_id = row.customer_id or self.conversation_customer(row.session_id)
+            if customer_id is None or not re.fullmatch(r"CUS-[0-9]{4}", customer_id):
+                return None
+            if row.call.arguments.get("customer_id", customer_id) != customer_id:
+                return None
+            conversation = self.open_conversation(customer_id, row.session_id)
+        except ValueError:
+            return None
+        except AgentError as error:
+            if error.kind is ErrorKind.NOT_FOUND:
+                return None
+            raise
+        if row.customer_id is None:
+            # Las filas anteriores a la migración no tienen marcador de solicitud en el historial.
+            published = conversation.summary.updated_at >= row.created_at and any(
+                message["role"] == "assistant" for message in conversation.messages
+            )
+        else:
+            published = any(message.get("pending_action_id") == row.call.id for message in conversation.messages)
+        if not published:
+            return None
+        return AdvisorRequest(row, customer_id, conversation.messages)
+
     def handle(self, session_id: str, message: str, *, customer: CustomerContext | None = None) -> AgentTurn:
         *_, turn = self.handle_stream(session_id, message, customer=customer)
         return turn
@@ -193,6 +270,7 @@ class ChatService:
 
     def resolve(
         self, session_id: str, action_id: str, decision: Decision, *, customer_id: str | None = None,
+        advisor: str | None = None, reason: str | None = None,
     ) -> AgentTurn:
         """S8: el asesor aprueba o rechaza la acción sensible pendiente; el modelo le cuenta al cliente qué pasó."""
         attributes = {"session.id": session_id, "agent.decision": decision.value}
@@ -200,7 +278,7 @@ class ChatService:
             "chat.decision", attributes=attributes, record_exception=False, set_status_on_exception=False
         ) as span:
             try:
-                turn = self._decide(session_id, action_id, decision, span, customer_id)
+                turn = self._decide(session_id, action_id, decision, span, customer_id, advisor=advisor, reason=reason)
             except Exception as error:
                 _failed(span, error)
                 raise
@@ -209,24 +287,27 @@ class ChatService:
 
     def _decide(
         self, session_id: str, action_id: str, decision: Decision, span: Span, customer_id: str | None,
+        *, advisor: str | None, reason: str | None,
     ) -> AgentTurn:
+        row = self.pending_actions.get(session_id, action_id)
+        if row is None or (row.customer_id is not None and row.customer_id != customer_id):
+            raise _action_not_found(action_id)
         if customer_id is not None:
-            self.open_conversation(customer_id, session_id)
+            request = self._verified_request(row)
+            if request is None or request.customer_id != customer_id:
+                raise _action_not_found(action_id)
         if decision is Decision.APPROVE and self.tools is None:
-            waiting = self.pending_actions.pending(session_id)
-            if waiting and waiting.id == action_id:
+            if row.decision is None:
                 raise AgentError(ErrorKind.UPSTREAM, "El servicio del banco no está disponible para aprobar la acción.")
             call = None
         else:
-            call = self.pending_actions.decide(session_id, action_id, decision)
+            call = self.pending_actions.decide(session_id, action_id, decision, advisor=advisor, reason=reason)
         if call is None:
             if customer_id is None:
                 raise _action_not_found(action_id)
             result = self._previous_decision(session_id, action_id, decision)
         elif decision is Decision.APPROVE:
-            result = _traced_tool(call, span, lambda: self._execute_approved(
-                session_id, call, persist_unconfirmed=customer_id is not None,
-            ))
+            result = _traced_tool(call, span, lambda: self._execute_approved(session_id, call))
         else:
             result = ToolResult(call=call, status=ToolStatus.REJECTED, content=REJECTED)
         log.info("trayectoria %s: decisión del asesor → %s %s", session_id, result.call.name, result.status)
@@ -258,7 +339,7 @@ class ChatService:
         status = ToolStatus.OK if outcome.execution_status == "ok" else ToolStatus.ERROR
         return ToolResult(call=outcome.call, status=status, content=outcome.execution_result)
 
-    def _execute_approved(self, session_id: str, call: ToolCall, *, persist_unconfirmed: bool) -> ToolResult:
+    def _execute_approved(self, session_id: str, call: ToolCall) -> ToolResult:
         assert self.tools is not None
         try:
             result = self.tools.call(call)
@@ -266,11 +347,12 @@ class ChatService:
             if error.kind not in RETRYABLE:
                 raise
             log.warning("No se pudo confirmar la ejecución de %s: %s", call.name, error)
+            confirmed = False
+        else:
+            confirmed = result.status is not ToolStatus.OK or bool(_tool_data(result))
+        if not confirmed:
             result = _error(call, UNCONFIRMED)
-            if persist_unconfirmed:
-                self.pending_actions.record_result(session_id, result, confirmed=False)
-            return result
-        self.pending_actions.record_result(session_id, result)
+        self.pending_actions.record_result(session_id, result, confirmed=confirmed)
         return result
 
     def _system(self) -> list[Message]:
@@ -427,7 +509,8 @@ class ChatService:
         # Los datos de las tools sí (memoria de trabajo): "pide la devolución de esa" necesita el FEE del turno anterior
         pending = None if blocked else next(
             (tool.call for tool in tools if tool.status is ToolStatus.PENDING_APPROVAL), None)
-        if pending and not self.pending_actions.save(session_id, pending):
+        customer_id = prepared.customer.id if prepared.customer else None
+        if pending and not self.pending_actions.save(session_id, pending, customer_id=customer_id):
             raise AgentError(ErrorKind.CONFLICT, "La solicitud ya existe o la sesión tiene una acción pendiente.")
         citations = _citations_from(result.reply.sources, prepared.hits)
         messages: list[Message] = []
@@ -444,12 +527,12 @@ class ChatService:
             if executed:
                 messages.append({"role": "system", "content": _tool_memory(executed)})
         assistant: Message = {"role": "assistant", "content": result.reply.answer}
+        if customer_id is not None and pending is not None:
+            assistant["pending_action_id"] = pending.id
         if prepared.customer and citations:
             assistant["citations"] = [citation.model_dump(mode="json") for citation in citations]
         messages.append(assistant)
-        self.store.append_turn(
-            session_id, messages, customer_id=prepared.customer.id if prepared.customer else None, title=title,
-        )
+        self.store.append_turn(session_id, messages, customer_id=customer_id, title=title)
         if prepared.user is not None:  # el turno de la decisión del asesor ya dejó su trayectoria en resolve
             log.info("trayectoria %s: %s → respuesta %s", session_id, _trajectory(tools), result.reply.intent)
         return AgentTurn(
@@ -474,13 +557,16 @@ def _action_not_found(action_id: str) -> AgentError:
 
 def _tool_data(result: ToolResult) -> dict[str, Any]:
     if result.status is ToolStatus.OK:
-        try:
-            data = json.loads(result.content)
-        except ValueError:
-            return {}
-        if isinstance(data, dict):
-            return data
+        return _json_object(result.content)
     return {}
+
+
+def _json_object(content: str) -> dict[str, Any]:
+    try:
+        data = json.loads(content)
+    except ValueError:
+        return {}
+    return data if isinstance(data, dict) else {}
 
 
 def _decision_answer(result: ToolResult, decision: Decision) -> str:

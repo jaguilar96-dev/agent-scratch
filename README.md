@@ -83,6 +83,15 @@ Los chats ajenos o inexistentes devuelven `404`. El historial conserva «Consult
 
 `POST /chat/actions` recibe el mismo `session_id`, el `action_id` y `decision` (`approve` o `reject`). El servicio del asesor envía `X-Agent-Advisor-Token` con el valor de `AGENT_ADVISOR_TOKEN`, distinto de `IO_CLIENTES_TOKEN`. La decisión queda en SQLite y el cliente puede ver el resultado al volver a abrir el chat. Si falla la escritura en Cosmos después de guardar el resultado, el asesor puede repetir la misma decisión para recuperar el mensaje sin volver a ejecutar la acción. Para aprobar desde `dev/chat.py` con esta protección activa, exporta `AGENT_ADVISOR_TOKEN` también en la terminal de la consola.
 
+### Bandeja del asesor
+
+| Método y ruta | Respuesta |
+| --- | --- |
+| `GET /asesor/solicitudes?estado=pendiente&limit=50&offset=0` | Lista `items` ordenada por fecha descendente y clave. Usa `estado=atendida` para consultar decisiones y `next_offset` para avanzar. |
+| `GET /asesor/solicitudes/{session_id}/{action_id}` | Expediente con el historial visible, los últimos cuatro dígitos cuando la acción identifica la tarjeta y la auditoría de la decisión. Devuelve `404` si la solicitud no tiene una conversación de cliente verificada. |
+
+Ambas rutas requieren `X-Agent-Advisor-Token`. El servidor de `io-asesor` envía en `POST /chat/actions` el campo opcional `advisor` a partir de su sesión autenticada y puede agregar `reason`. SQLite registra ambos campos con la primera decisión. Reinicia Banco Demo junto con el agente para aplicar la migración automática del esquema de SQLite.
+
 ## Arquitectura
 
 ```

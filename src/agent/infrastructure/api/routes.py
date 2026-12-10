@@ -5,20 +5,25 @@ from secrets import compare_digest
 from typing import Annotated
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Request
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 
-from agent.application.chat_service import ChatService, CustomerContext
+from agent.application.chat_service import AdvisorRequest, ChatService, CustomerContext
 from agent.domain.errors import AgentError, ErrorKind
 from agent.domain.models import AgentTurn, AnswerDelta, IntentDetected, ToolCall, ToolResult, TurnEvent
 from agent.infrastructure.api.schemas import (
     ActionDecision,
+    AdvisorDetail,
+    AdvisorItem,
+    AdvisorPage,
+    AdvisorState,
     ChatRequest,
     ChatResponse,
     ConversationHistory,
     ConversationMetadata,
     ErrorResponse,
     VisibleMessage,
+    VisibleText,
 )
 from agent.infrastructure.bank.demo_cards import CARDS
 
@@ -66,6 +71,10 @@ def build_router(chat_service: ChatService, *, portal_token: str = "", advisor_t
         if customer.id != cliente_id:
             raise AgentError(ErrorKind.NOT_FOUND, "No se encontró la conversación.")
 
+    def authorize_advisor(token: AdvisorToken = None) -> None:
+        if not _valid_token(token, advisor_token):
+            raise HTTPException(401, "Se requiere la identidad de servicio del asesor.")
+
     def chat_session(chat_request: ChatRequest, customer: CustomerContext | None) -> UUID:
         if customer is not None and chat_request.session_id is None:
             raise HTTPException(422, "Se requiere session_id para el chat del portal.")
@@ -102,6 +111,28 @@ def build_router(chat_service: ChatService, *, portal_token: str = "", advisor_t
             updated_at=conversation.summary.updated_at, messages=messages,
         )
 
+    @router.get("/asesor/solicitudes", dependencies=[Depends(authorize_advisor)], responses=ERROR_RESPONSES)
+    def list_advisor_requests(
+        estado: AdvisorState = "pendiente", limit: Annotated[int, Query(ge=1)] = 50,
+        offset: Annotated[int, Query(ge=0)] = 0,
+    ) -> AdvisorPage:
+        items, next_offset = chat_service.list_advisor_requests(attended=estado == "atendida", limit=limit, offset=offset)
+        return AdvisorPage(items=[_advisor_item(item) for item in items], next_offset=next_offset)
+
+    @router.get(
+        "/asesor/solicitudes/{session_id}/{action_id}", dependencies=[Depends(authorize_advisor)], responses=ERROR_RESPONSES,
+    )
+    def advisor_request(session_id: UUID, action_id: str) -> AdvisorDetail:
+        request = chat_service.advisor_request(str(session_id), action_id)
+        card_id = request.record.call.arguments.get("card_id")
+        card_last4 = next((card.last4 for card in CARDS if card.id == card_id and card.customer_id == request.customer_id), None)
+        return AdvisorDetail(
+            **_advisor_item(request).model_dump(),
+            messages=[VisibleText.model_validate(entry) for entry in request.messages if entry["role"] in {"user", "assistant"}],
+            card_last4=card_last4, decided_at=request.record.decided_at,
+            advisor=request.record.advisor, reason=request.record.reason,
+        )
+
     @router.post("/chat", responses=ERROR_RESPONSES)
     def chat(
         chat_request: ChatRequest, customer: Annotated[CustomerContext | None, Depends(optional_customer)],
@@ -126,13 +157,14 @@ def build_router(chat_service: ChatService, *, portal_token: str = "", advisor_t
     @router.post("/chat/actions", responses=ERROR_RESPONSES)
     def decide(action: ActionDecision, token: AdvisorToken = None) -> ChatResponse:
         """S8: el asesor aprueba o rechaza la acción sensible pendiente. 404 si la sesión no tiene una con ese id."""
-        if (advisor_token or portal_token) and not _valid_token(token, advisor_token):
-            raise HTTPException(401, "Se requiere la identidad de servicio del asesor.")
+        if advisor_token or portal_token:
+            authorize_advisor(token)
         customer_id = chat_service.conversation_customer(str(action.session_id))
         if customer_id is not None and not advisor_token:
-            raise HTTPException(401, "Se requiere la identidad de servicio del asesor.")
+            authorize_advisor(token)
         turn = chat_service.resolve(
             str(action.session_id), action.action_id, action.decision, customer_id=customer_id,
+            advisor=action.advisor, reason=action.reason,
         )
         return _chat_response(action.session_id, turn)
 
@@ -141,6 +173,15 @@ def build_router(chat_service: ChatService, *, portal_token: str = "", advisor_t
 
 def _valid_token(provided: str | None, configured: str) -> bool:
     return bool(configured and provided and compare_digest(provided.encode(), configured.encode()))
+
+
+def _advisor_item(request: AdvisorRequest) -> AdvisorItem:
+    record = request.record
+    return AdvisorItem(
+        session_id=UUID(record.session_id), action_id=record.call.id, customer_id=request.customer_id,
+        action_type=record.call.name, created_at=record.created_at, state="atendida" if record.decision else "pendiente",
+        decision=record.decision, execution_state=request.execution_state,
+    )
 
 
 def _chat_response(session_id: UUID, turn: AgentTurn, *, portal: bool = False) -> ChatResponse:

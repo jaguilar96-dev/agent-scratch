@@ -14,6 +14,7 @@ from agent.domain.models import (
     Message,
     ModelEvent,
     ModelResult,
+    PendingActionRecord,
     RewriteResult,
     RuntimeEvent,
     ToolCall,
@@ -87,15 +88,20 @@ class PendingActions(Protocol):
     """Solicitudes de aprobación y el resultado de las acciones aprobadas."""
 
     def pending(self, session_id: str) -> ToolCall | None: ...
-    def save(self, session_id: str, call: ToolCall) -> bool:
+    def save(self, session_id: str, call: ToolCall, *, customer_id: str | None = None) -> bool:
         """Registra una solicitud nueva si la sesión no tiene una pendiente."""
         ...
 
-    def decide(self, session_id: str, action_id: str, decision: Decision) -> ToolCall | None:
+    def decide(
+        self, session_id: str, action_id: str, decision: Decision, *,
+        advisor: str | None = None, reason: str | None = None,
+    ) -> ToolCall | None:
         """Registra la primera decisión y devuelve la acción. Las siguientes devuelven None."""
         ...
 
     def outcome(self, session_id: str, action_id: str) -> ActionOutcome | None: ...
+    def get(self, session_id: str, action_id: str) -> PendingActionRecord | None: ...
+    def list_actions(self, *, attended: bool, limit: int, offset: int) -> list[PendingActionRecord]: ...
     def record_result(self, session_id: str, result: ToolResult, *, confirmed: bool = True) -> None: ...
 
 

@@ -153,6 +153,27 @@ class ActionOutcome(BaseModel):
     execution_result: str | None
 
 
+class PendingActionRecord(BaseModel):
+    session_id: str
+    call: ToolCall
+    customer_id: str | None
+    created_at: datetime
+    decision: Decision | None
+    decided_at: datetime | None
+    advisor: str | None
+    reason: str | None
+    execution_status: Literal["unconfirmed", "ok", "error"] | None
+    execution_result: str | None
+
+
+class ExecutionState(StrEnum):
+    PROCESSING = "en_proceso"
+    CONFIRMED = "confirmada"
+    REGISTERED = "registrada"
+    UNCONFIRMED = "sin_confirmar"
+    ERROR = "error"
+
+
 class ToolRequest(BaseModel):
     """Una llamada al modelo que, en vez de responder, pidió tools."""
 

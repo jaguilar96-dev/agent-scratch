@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, FastAPI, Header, HTTPException, Path, Qu
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
-from agent.domain.models import ActionOutcome, Decision, ToolCall, ToolResult, ToolStatus
+from agent.domain.models import ActionOutcome, Decision, PendingActionRecord, ToolCall, ToolResult, ToolStatus
 from agent.infrastructure.bank.models import MerchantCharge, Transaction, TransactionDetails
 from agent.infrastructure.config.settings import BankSettings
 
@@ -25,6 +25,8 @@ Limit = Annotated[int, Query(ge=1, le=50)]
 class ActionDecision(BaseModel):
     action_id: str
     decision: Decision
+    advisor: str | None = None
+    reason: str | None = None
 
 
 class ActionResult(ToolResult):
@@ -74,13 +76,26 @@ def create_app(settings: BankSettings | None = None) -> FastAPI:
     def pending(session_id: str) -> ToolCall | None:
         return pending_actions.pending(session_id)
 
+    @router.get("/pending-actions")
+    def list_actions(
+        attended: bool, limit: Annotated[int, Query(ge=1, le=100)] = 50,
+        offset: Annotated[int, Query(ge=0)] = 0,
+    ) -> list[PendingActionRecord]:
+        return pending_actions.list_actions(attended=attended, limit=limit, offset=offset)
+
+    @router.get("/sessions/{session_id}/pending-actions/detail")
+    def get_action(session_id: str, action_id: str) -> PendingActionRecord | None:
+        return pending_actions.get(session_id, action_id)
+
     @router.post("/sessions/{session_id}/pending-actions")
-    def save(session_id: str, call: ToolCall) -> bool:
-        return pending_actions.save(session_id, call)
+    def save(session_id: str, call: ToolCall, customer_id: str | None = None) -> bool:
+        return pending_actions.save(session_id, call, customer_id=customer_id)
 
     @router.post("/sessions/{session_id}/pending-actions/decision")
     def decide(session_id: str, action: ActionDecision) -> ToolCall | None:
-        return pending_actions.decide(session_id, action.action_id, action.decision)
+        return pending_actions.decide(
+            session_id, action.action_id, action.decision, advisor=action.advisor, reason=action.reason,
+        )
 
     @router.get("/sessions/{session_id}/pending-actions/decision")
     def outcome(session_id: str, action_id: str) -> ActionOutcome | None:

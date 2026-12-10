@@ -59,7 +59,8 @@ class FakeContainer:
         assert enable_cross_partition_query
         assert "c.id = @id AND c.userId != @id" in query
         session_id = parameters[0]["value"]
-        return [owner for owner, id_ in self.items if id_ == session_id and owner != id_][:1]
+        assert "TOP 2" in query
+        return [owner for owner, id_ in self.items if id_ == session_id and owner != id_][:2]
 
 
 class BrokenContainer:

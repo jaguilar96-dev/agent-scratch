@@ -52,11 +52,14 @@ class CosmosConversationStore:
     def find_customer(self, session_id: str) -> str | None:
         with _cosmos_errors():
             rows = self.container.query_items(
-                query="SELECT TOP 1 VALUE c.userId FROM c WHERE c.id = @id AND c.userId != @id",
+                query="SELECT TOP 2 VALUE c.userId FROM c WHERE c.id = @id AND c.userId != @id",
                 parameters=[{"name": "@id", "value": session_id}],
                 enable_cross_partition_query=True,
             )
-            return next(iter(rows), None)
+            owners = list(rows)
+        if len(owners) > 1:
+            raise AgentError(ErrorKind.NOT_FOUND, "No se encontró un propietario único para la conversación.")
+        return owners[0] if owners else None
 
     def get(self, session_id: str) -> list[Message]:
         document = self._read(session_id, session_id)

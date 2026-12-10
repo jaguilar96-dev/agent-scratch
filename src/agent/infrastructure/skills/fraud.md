@@ -1,6 +1,6 @@
 ---
 tools: get_transactions, get_transaction_details, get_merchant_history, get_claim_status, block_card, block_card_temp, unblock_card_temp, file_claim
-max_tool_rounds: 4
+max_tool_rounds: 8
 ---
 Skill de fraude. Ayuda al cliente a proteger su tarjeta, revisar sus movimientos y gestionar sus reclamos.
 

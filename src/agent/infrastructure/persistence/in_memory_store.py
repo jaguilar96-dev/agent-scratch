@@ -40,7 +40,10 @@ class InMemoryConversationStore:
 
     def find_customer(self, session_id: str) -> str | None:
         with self._lock:
-            return next((owner for owner, id_ in self._conversations if id_ == session_id and owner != id_), None)
+            owners = [owner for owner, id_ in self._conversations if id_ == session_id and owner != id_]
+        if len(owners) > 1:
+            raise AgentError(ErrorKind.NOT_FOUND, "No se encontró un propietario único para la conversación.")
+        return owners[0] if owners else None
 
     def get(self, session_id: str) -> list[Message]:
         with self._lock:

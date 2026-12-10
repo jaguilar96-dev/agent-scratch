@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from agent.domain.errors import ErrorKind
 from agent.domain.guardrail import GuardLayer
 from agent.domain.knowledge import Citation
-from agent.domain.models import Decision, Intent, ToolCall, ToolResult, Usage
+from agent.domain.models import Decision, ExecutionState, Intent, ToolCall, ToolResult, Usage
 
 UserMessage = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
 
@@ -27,9 +27,12 @@ class ConversationMetadata(BaseModel):
     updated_at: datetime = Field(serialization_alias="updatedAt")
 
 
-class VisibleMessage(BaseModel):
+class VisibleText(BaseModel):
     role: Literal["user", "assistant"]
     content: str
+
+
+class VisibleMessage(VisibleText):
     citations: list[Citation] | None = None
 
 
@@ -54,6 +57,35 @@ class ActionDecision(BaseModel):
     session_id: UUID
     action_id: str
     decision: Decision
+    advisor: str | None = None
+    reason: str | None = None
+
+
+AdvisorState = Literal["pendiente", "atendida"]
+
+
+class AdvisorItem(BaseModel):
+    session_id: UUID
+    action_id: str
+    customer_id: str
+    action_type: str
+    created_at: datetime
+    state: AdvisorState
+    decision: Decision | None
+    execution_state: ExecutionState | None
+
+
+class AdvisorPage(BaseModel):
+    items: list[AdvisorItem]
+    next_offset: int | None
+
+
+class AdvisorDetail(AdvisorItem):
+    messages: list[VisibleText]
+    card_last4: str | None
+    decided_at: datetime | None
+    advisor: str | None
+    reason: str | None
 
 
 class ErrorResponse(BaseModel):

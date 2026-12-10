@@ -67,9 +67,17 @@ def initialize_database(path: Path) -> None:
         db.execute("CREATE INDEX IF NOT EXISTS transactions_by_customer_date ON transactions(customer_id, date, id)")
         db.execute("CREATE INDEX IF NOT EXISTS transactions_by_merchant ON transactions(customer_id, merchant, date, id)")
         db.execute(PENDING_ACTIONS_SCHEMA)
+        columns = {row[1] for row in db.execute("PRAGMA table_info(pending_actions)")}
+        for column in ("customer_id", "advisor", "reason"):
+            if column not in columns:
+                db.execute(f"ALTER TABLE pending_actions ADD COLUMN {column} TEXT")
         db.execute("CREATE UNIQUE INDEX IF NOT EXISTS pending_actions_by_session ON pending_actions(session_id) WHERE decision IS NULL")
-        if db.execute("PRAGMA user_version").fetchone()[0] < 2:
-            db.execute("PRAGMA user_version = 2")
+        db.execute("""
+            CREATE INDEX IF NOT EXISTS pending_actions_by_created_at
+            ON pending_actions(created_at DESC, session_id, action_id)
+            """)
+        if db.execute("PRAGMA user_version").fetchone()[0] < 3:
+            db.execute("PRAGMA user_version = 3")
 
 
 if __name__ == "__main__":
