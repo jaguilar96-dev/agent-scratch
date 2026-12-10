@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>iO · Manual de datos de prueba</title>
+<style>
+:root{--marca:#321d40;--primario:#533266;--suave:#f1e8f6;--fondo:#f5f3f7;--tinta:#2a2031;--gris:#695e70;--linea:#e4dfe8;--ok:#17674d;--ok-bg:#e3f3ec;--medio:#8a5a00;--medio-bg:#fbf0d9;--alto:#9b2c41;--alto-bg:#f9e3e7;--neutro-bg:#ecebee}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fondo);color:var(--tinta);font:16px/1.6 Inter,system-ui,-apple-system,'Segoe UI',Arial,sans-serif}
+header{background:var(--marca);color:#fff;padding:18px 5vw;display:flex;align-items:baseline;gap:16px}
+header b{font-size:32px;letter-spacing:-3px}
+header span{opacity:.85}
+.contenedor{max-width:1180px;margin:0 auto;padding:28px 20px 60px;display:grid;grid-template-columns:230px minmax(0,1fr);gap:28px;align-items:start}
+nav{position:sticky;top:20px;background:#fff;border:1px solid var(--linea);border-radius:14px;padding:16px 18px;font-size:14px}
+nav b{display:block;margin-bottom:6px;color:var(--gris);font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+nav ol{margin:0;padding-left:18px}nav li{margin:4px 0}
+nav a{color:var(--primario);text-decoration:none}nav a:hover{text-decoration:underline}
+main{min-width:0}
+h1{font-size:34px;letter-spacing:-.04em;line-height:1.15;margin:0 0 8px}
+.intro{color:var(--gris);font-size:17px;margin:0 0 24px;max-width:780px}
+section{background:#fff;border:1px solid var(--linea);border-radius:16px;padding:22px 26px;margin-bottom:20px;scroll-margin-top:16px}
+h2{font-size:23px;letter-spacing:-.02em;margin:0 0 12px}
+h3{font-size:18px;margin:0 0 8px}
+p{margin:8px 0}
+code{font:13.5px/1.4 Consolas,'Cascadia Mono',monospace;background:var(--fondo);border:1px solid var(--linea);border-radius:5px;padding:1px 5px}
+pre{background:#201728;color:#f1e8f6;border-radius:10px;padding:14px 16px;overflow:auto;font:13.5px/1.5 Consolas,'Cascadia Mono',monospace}
+pre code{background:none;border:0;padding:0;color:inherit}
+.tabla{overflow-x:auto;margin:10px 0}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--linea);vertical-align:top}
+th{color:var(--gris);font-weight:600;background:#faf8fb}
+ol.pasos,ul{padding-left:22px}ol.pasos li,ul li{margin:5px 0}
+.nota{border-left:4px solid var(--primario);background:var(--suave);padding:10px 14px;border-radius:0 10px 10px 0;margin:12px 0}
+.aviso{border-left-color:var(--alto);background:var(--alto-bg)}
+.chip{display:inline-block;font-size:12.5px;font-weight:600;border-radius:12px;padding:2px 9px;white-space:nowrap}
+.ok{background:var(--ok-bg);color:var(--ok)}.medio{background:var(--medio-bg);color:var(--medio)}.alto{background:var(--alto-bg);color:var(--alto)}.neutro{background:var(--neutro-bg);color:var(--gris)}
+.estados{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:12px 0}
+.estado{border:1px solid var(--linea);border-radius:12px;padding:12px 14px}
+.estado b{display:block;font-family:Consolas,monospace;color:var(--primario)}
+.escenarios{display:grid;gap:14px}
+.caso{border:1px solid var(--linea);border-radius:14px;padding:16px 18px;scroll-margin-top:16px}
+.caso .cab{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:6px}
+.caso h3{margin:0}
+.caso .meta{color:var(--gris);font-size:13.5px}
+.caso dl{display:grid;grid-template-columns:150px minmax(0,1fr);gap:4px 14px;margin:8px 0 0}
+.caso dt{font-weight:600;color:var(--gris);font-size:14px}
+.caso dd{margin:0}
+.decision{margin-top:10px;font-size:14.5px;padding:8px 12px;border-radius:8px;background:var(--fondo)}
+.decision b{color:var(--primario)}
+blockquote{margin:0;font-style:italic}
+footer{color:var(--gris);font-size:13px;text-align:center;margin-top:10px}
+@media(max-width:860px){.contenedor{grid-template-columns:1fr}nav{position:static}.caso dl{grid-template-columns:1fr}.caso dt{margin-top:6px}}
+@media print{body{background:#fff}nav,header{display:none}.contenedor{display:block;padding:0}section,.caso{break-inside:avoid;border-color:#ccc}}
+</style>
+</head>
+<body>
+<header><b>iO</b><span>Manual de datos de prueba · Demo local</span></header>
+<div class="contenedor">
+<nav aria-label="Índice">
+<b>Contenido</b>
+<ol>
+<li><a href="#datos">Dónde están los datos</a></li>
+<li><a href="#preparar">Preparar la sesión</a></li>
+<li><a href="#cuentas">Cuentas de acceso</a></li>
+<li><a href="#comercios">Catálogo de comercios</a></li>
+<li><a href="#busqueda">Cómo funciona la búsqueda</a></li>
+<li><a href="#escenarios">Escenarios paso a paso</a></li>
+<li><a href="#control">Pruebas de control</a></li>
+<li><a href="#ampliar">Agregar más datos</a></li>
+<li><a href="#limites">Limitaciones</a></li>
+</ol>
+</nav>
+<main>
+<h1>Manual de datos de prueba</h1>
+<p class="intro">Cómo usar los clientes ficticios para probar los dos lados de la demo. El cliente consulta un cargo de su tarjeta iO y puede pedir el bloqueo. El asesor revisa la solicitud y la aprueba o la rechaza. Todos los datos son inventados.</p>
+
+<section id="datos">
+<h2>1. Dónde están los datos</h2>
+<div class="tabla"><table>
+<thead><tr><th>Dato</th><th>Archivo</th></tr></thead>
+<tbody>
+<tr><td>Titulares, tarjetas y movimientos</td><td><code>agent-scratch/proyecto_final/clientes_demo.json</code></td></tr>
+<tr><td>Acceso al portal (DNI y hash de la contraseña)</td><td><code>io-clientes/clientes_demo.json</code></td></tr>
+<tr><td>Comercios y su calificación (0–100)</td><td>diccionario <code>COMERCIOS</code> en <code>io-asesor/servidor.py</code></td></tr>
+<tr><td>Solicitudes de bloqueo y decisiones</td><td><code>io-clientes/casos.sqlite3</code> (se crea al arrancar)</td></tr>
+</tbody></table></div>
+<p>El campo <code>cliente_id</code> del archivo de acceso enlaza con la clave <code>CUS-xxxx</code> del archivo de movimientos. El nombre del comercio de cada movimiento debe coincidir <strong>exactamente</strong> con una clave de <code>COMERCIOS</code> para que el asesor vea su calificación.</p>
+</section>
+
+<section id="preparar">
+<h2>2. Preparar una sesión de pruebas</h2>
+<ol class="pasos">
+<li>Situar <code>agent-scratch</code> en la rama <code>pf_AIE_24JQ</code> (basada en <code>proyecto_final</code>). Los portales leen archivos de <code>agent-scratch/proyecto_final/</code>.</li>
+<li>Levantar los cuatro servicios, cada uno en su terminal:
+<ul>
+<li>MCP de consumos, desde <code>agent-scratch</code>: <code>uv run python proyecto_final/mcp_io.py</code> (puerto 8210)</li>
+<li>Chat, desde <code>agent-scratch</code>: <code>uv run python -m proyecto_final.chat_io</code> (puerto 8010)</li>
+<li>Portal del cliente, desde <code>io-clientes</code>: <code>..\agent-scratch\.venv\Scripts\python.exe -m uvicorn servidor:app --host 127.0.0.1 --port 8011</code></li>
+<li>Bandeja del asesor, desde <code>io-asesor</code>: <code>..\agent-scratch\.venv\Scripts\python.exe -m uvicorn servidor:app --host 127.0.0.1 --port 8012</code></li>
+</ul></li>
+<li>Abrir el <a href="http://127.0.0.1:8011/cliente">portal del cliente</a> y la <a href="http://127.0.0.1:8012/asesor">bandeja del asesor</a>. El asesor entra con el usuario <code>asesor</code> y la contraseña <code>Asesor-Demo2026!</code>.</li>
+<li><strong>Partir de cero.</strong> Una tarjeta admite solo una solicitud pendiente o aprobada. Antes de repetir un escenario, detener los dos portales y borrar <code>io-clientes/casos.sqlite3</code>. Una solicitud rechazada sí permite pedir otra.</li>
+<li>Después de editar cualquiera de los archivos de datos, reiniciar los servicios que los cargan. Todos los leen solo al arrancar.</li>
+</ol>
+</section>
+
+<section id="cuentas">
+<h2>3. Cuentas de acceso</h2>
+<p>La contraseña de cada cliente sigue el patrón <code>Nombre-Demo2026!</code>, con el nombre tal como figura, incluidas las tildes.</p>
+<div class="tabla"><table>
+<thead><tr><th>DNI</th><th>Cliente</th><th>Tarjeta</th><th>Contraseña</th><th>Escenario</th></tr></thead>
+<tbody>
+<tr><td>99000001</td><td><a href="#ana">Ana</a></td><td>•••• 4101</td><td><code>Ana-Demo2026!</code></td><td>Cargo recurrente que el cliente reconoce</td></tr>
+<tr><td>99000002</td><td><a href="#luis">Luis</a></td><td>•••• 4102</td><td><code>Luis-Demo2026!</code></td><td>Dos cargos con el mismo monto; uno sin comercio</td></tr>
+<tr><td>99000003</td><td><a href="#rosa">Rosa</a></td><td>•••• 4103</td><td><code>Rosa-Demo2026!</code></td><td>Sin movimientos</td></tr>
+<tr><td>99000004</td><td><a href="#carmen">Carmen</a></td><td>•••• 4104</td><td><code>Carmen-Demo2026!</code></td><td>Todos los cargos correctos</td></tr>
+<tr><td>99000005</td><td><a href="#jorge">Jorge</a></td><td>•••• 4105</td><td><code>Jorge-Demo2026!</code></td><td>Compra alta en un comercio mal calificado</td></tr>
+<tr><td>99000006</td><td><a href="#patricia">Patricia</a></td><td>•••• 4106</td><td><code>Patricia-Demo2026!</code></td><td>Cargo en USD con cargo de prueba previo</td></tr>
+<tr><td>99000007</td><td><a href="#miguel">Miguel</a></td><td>•••• 4107</td><td><code>Miguel-Demo2026!</code></td><td>Cobro duplicado el mismo día</td></tr>
+<tr><td>99000008</td><td><a href="#valeria">Valeria</a></td><td>•••• 4108</td><td><code>Valeria-Demo2026!</code></td><td>Descriptores crípticos sin comercio</td></tr>
+<tr><td>99000009</td><td><a href="#ricardo">Ricardo</a></td><td>•••• 4109</td><td><code>Ricardo-Demo2026!</code></td><td>Comercio sin calificación registrada</td></tr>
+<tr><td>99000010</td><td><a href="#lucia">Lucía</a></td><td>•••• 4110</td><td><code>Lucía-Demo2026!</code></td><td>Suscripción que duplicó su precio</td></tr>
+<tr><td>99000011</td><td><a href="#fernando">Fernando</a></td><td>•••• 4111</td><td><code>Fernando-Demo2026!</code></td><td>Pequeños cargos repetidos y luego uno grande</td></tr>
+<tr><td>99000012</td><td><a href="#sofia">Sofía</a></td><td>•••• 4112</td><td><code>Sofía-Demo2026!</code></td><td>Compra alta en un comercio bien calificado</td></tr>
+</tbody></table></div>
+<p class="nota">Ana, Luis y Rosa son los que usa <code>proyecto_final/evals/test_recorridos.py</code>. No modificar sus movimientos sin actualizar esa prueba.</p>
+</section>
+
+<section id="comercios">
+<h2>4. Catálogo de comercios</h2>
+<div class="tabla"><table>
+<thead><tr><th>Comercio</th><th>Código</th><th>Calificación</th><th>Lectura</th></tr></thead>
+<tbody>
+<tr><td>Google Cloud</td><td>MER-001</td><td>94</td><td><span class="chip ok">Confiable</span></td></tr>
+<tr><td>Supermercados Rímac</td><td>MER-003</td><td>91</td><td><span class="chip ok">Confiable</span></td></tr>
+<tr><td>Farmacia Salud Total</td><td>MER-004</td><td>88</td><td><span class="chip ok">Confiable</span></td></tr>
+<tr><td>Streamix Perú</td><td>MER-005</td><td>85</td><td><span class="chip ok">Confiable</span></td></tr>
+<tr><td>Electro Hogar Plaza</td><td>MER-011</td><td>83</td><td><span class="chip ok">Confiable</span></td></tr>
+<tr><td>Grifo Norte Energía</td><td>MER-006</td><td>80</td><td><span class="chip ok">Confiable</span></td></tr>
+<tr><td>Restaurante Sabor Criollo</td><td>MER-007</td><td>76</td><td><span class="chip ok">Aceptable</span></td></tr>
+<tr><td>Mercado Lima Demo</td><td>MER-002</td><td>72</td><td><span class="chip ok">Aceptable</span></td></tr>
+<tr><td>TecnoShop Online</td><td>MER-008</td><td>45</td><td><span class="chip medio">Riesgo medio</span></td></tr>
+<tr><td>Viajes Express Global</td><td>MER-009</td><td>38</td><td><span class="chip alto">Riesgo alto</span></td></tr>
+<tr><td>Apuestas Golden Bet</td><td>MER-010</td><td>22</td><td><span class="chip alto">Riesgo alto</span></td></tr>
+<tr><td>Boutique Miraflores</td><td>—</td><td>sin calificación</td><td><span class="chip neutro">No figura en el catálogo (a propósito)</span></td></tr>
+</tbody></table></div>
+<p>Las bandas de la columna «Lectura» son una guía para quien prueba. El sistema solo muestra el número.</p>
+</section>
+
+<section id="busqueda">
+<h2>5. Cómo funciona la búsqueda</h2>
+<p>El agente busca el cargo por <strong>monto y moneda exactos</strong>. La moneda por defecto es PEN. La fecha también debe coincidir exactamente, y el descriptor o comercio se busca como texto parcial. Una fecha sin año se interpreta como 2026. Hay tres resultados posibles:</p>
+<div class="estados">
+<div class="estado"><b>identificado</b>Hay un solo cargo. El cliente ve además las compras anteriores en el mismo comercio.</div>
+<div class="estado"><b>requiere_aclaracion</b>Hay varios cargos. El agente pide la fecha o el descriptor.</div>
+<div class="estado"><b>sin_coincidencias</b>No hay ningún cargo con esos datos.</div>
+</div>
+<p class="nota">El asesor solo ve la calificación del comercio si la <strong>última</strong> búsqueda del cliente quedó <em>identificada</em> y ese comercio está en el catálogo. Si la búsqueda quedó ambigua o sin resultado, el expediente lo indica en el resumen.</p>
+</section>
+
+<section id="escenarios">
+<h2>6. Escenarios paso a paso</h2>
+<p>Cada escenario indica qué escribir en el chat, qué debe responder el sistema y qué ve el asesor. La «decisión sugerida» es un criterio de prueba, no una regla del sistema.</p>
+<div class="escenarios">
+
+<article class="caso" id="ana">
+<div class="cab"><h3>Ana · cargo recurrente reconocido</h3><span class="chip ok">Google Cloud · 94</span><span class="meta">DNI 99000001</span></div>
+<dl>
+<dt>Escribir</dt><dd>«¿Qué es el cargo de S/64.95 del 1 de diciembre?»</dd>
+<dt>Esperado</dt><dd>Se identifica <code>TRX-3103</code> (Google Cloud) con 2 cargos anteriores iguales.</dd>
+<dt>Seguir</dt><dd>«Sí, ya lo reconozco». El agente cierra la consulta y no se crea ninguna solicitud.</dd>
+</dl>
+</article>
+
+<article class="caso" id="luis">
+<div class="cab"><h3>Luis · cargo ambiguo</h3><span class="chip ok">Mercado Lima Demo · 72</span><span class="meta">DNI 99000002</span></div>
+<dl>
+<dt>Escribir</dt><dd>«No reconozco S/64.95». El agente pide la fecha o el descriptor porque hay dos cargos.</dd>
+<dt>Aclarar</dt><dd>«Fue el 3 de diciembre». Se identifica <code>TRX-3202</code> (Mercado Lima Demo).</dd>
+<dt>Variante</dt><dd>Aclarar «el 1 de diciembre». Se identifica <code>TRX-3201</code>, con descriptor <code>PAY XYZ</code> y sin comercio, por lo que el asesor no ve calificación.</dd>
+<dt>Asesor</dt><dd>Con <code>TRX-3202</code> ve la calificación 72.</dd>
+</dl>
+<p class="decision"><b>Decisión sugerida:</b> aprobar si el cliente insiste en que no lo reconoce.</p>
+</article>
+
+<article class="caso" id="rosa">
+<div class="cab"><h3>Rosa · sin movimientos</h3><span class="chip neutro">Sin cargos</span><span class="meta">DNI 99000003</span></div>
+<dl>
+<dt>Escribir</dt><dd>«Tengo un cargo de S/120.00 que no reconozco».</dd>
+<dt>Esperado</dt><dd>Sin coincidencias. Rosa puede pedir el bloqueo igualmente.</dd>
+<dt>Asesor</dt><dd>El resumen indica que no hay movimiento identificado.</dd>
+</dl>
+<p class="decision"><b>Decisión sugerida:</b> rechazar con motivo («No se encontró el cargo en la tarjeta»).</p>
+</article>
+
+<article class="caso" id="carmen">
+<div class="cab"><h3>Carmen · todo correcto</h3><span class="chip ok">Comercios 80–91</span><span class="meta">DNI 99000004</span></div>
+<dl>
+<dt>Escribir</dt><dd>«¿Qué es el cargo de S/39.90?» Hay tres cargos de Streamix, así que el agente pide la fecha.</dd>
+<dt>Aclarar</dt><dd>«el 3 de diciembre». Se identifica <code>TRX-3408</code> con 2 cargos anteriores iguales (calificación 85).</dd>
+<dt>Otra consulta</dt><dd>«S/212.40». Se identifica directamente <code>TRX-3409</code> (Supermercados Rímac, 91) con 2 compras anteriores.</dd>
+<dt>Esperado</dt><dd>La clienta reconoce los cargos y no pide bloqueo.</dd>
+</dl>
+<p class="decision"><b>Decisión sugerida si lo pide:</b> rechazar («Consumos recurrentes del titular en comercios habituales»).</p>
+</article>
+
+<article class="caso" id="jorge">
+<div class="cab"><h3>Jorge · compra alta en un comercio de riesgo</h3><span class="chip medio">TecnoShop Online · 45</span><span class="meta">DNI 99000005</span></div>
+<dl>
+<dt>Escribir</dt><dd>«No reconozco una compra de S/1249.00».</dd>
+<dt>Esperado</dt><dd>Se identifica <code>TRX-3505</code> (TecnoShop Online) sin compras anteriores en ese comercio. Su historial habitual son supermercado y restaurante.</dd>
+<dt>Asesor</dt><dd>Calificación 45, comercio nuevo para el cliente, monto muy superior a su gasto habitual.</dd>
+</dl>
+<p class="decision"><b>Decisión sugerida:</b> aprobar el bloqueo.</p>
+</article>
+
+<article class="caso" id="patricia">
+<div class="cab"><h3>Patricia · cargo en USD con cargo de prueba</h3><span class="chip alto">Viajes Express Global · 38</span><span class="meta">DNI 99000006</span></div>
+<dl>
+<dt>Escribir</dt><dd>«Hay un cargo de 389 dólares que no hice».</dd>
+<dt>Esperado</dt><dd>Se identifica <code>TRX-3605</code> (USD) y, como compra anterior, un cargo de USD 1.00 del día previo, un patrón típico de prueba de tarjeta.</dd>
+<dt>Control</dt><dd>Si la clienta dice «S/389.00», no hay coincidencias. Sirve para comprobar el filtro de moneda.</dd>
+<dt>Asesor</dt><dd>Calificación 38.</dd>
+</dl>
+<p class="decision"><b>Decisión sugerida:</b> aprobar.</p>
+</article>
+
+<article class="caso" id="miguel">
+<div class="cab"><h3>Miguel · cobro duplicado</h3><span class="chip ok">Sabor Criollo · 76</span><span class="meta">DNI 99000007</span></div>
+<dl>
+<dt>Escribir</dt><dd>«Me cobraron dos veces S/86.50 en el restaurante».</dd>
+<dt>Esperado</dt><dd>Dos coincidencias (<code>TRX-3705</code> y <code>TRX-3704</code>) con la misma fecha y el mismo descriptor. <strong>Ninguna aclaración puede dejar un solo cargo</strong>, así que el caso queda sin identificar.</dd>
+<dt>Asesor</dt><dd>El resumen indica 2 coincidencias y no se muestra calificación. Sirve para probar el caso en que el asesor decide sin un cargo único. El cliente ya tiene compras previas en ese comercio.</dd>
+</dl>
+<p class="decision"><b>Decisión sugerida:</b> rechazar el bloqueo con el motivo «Posible cobro duplicado: corresponde un reclamo, no un bloqueo».</p>
+</article>
+
+<article class="caso" id="valeria">
+<div class="cab"><h3>Valeria · descriptores crípticos</h3><span class="chip neutro">Sin comercio</span><span class="meta">DNI 99000008</span></div>
+<dl>
+<dt>Escribir</dt><dd>«¿Qué es el cargo de S/150.00?» o «¿y el de S/29.90?»</dd>
+<dt>Esperado</dt><dd>Se identifican <code>TRX-3805</code> (<code>PYU*SRV 8812</code>) o <code>TRX-3804</code> (<code>INT*TRX0921</code>), ambos sin comercio, sin historial y sin calificación.</dd>
+<dt>Asesor</dt><dd>«Sin valoración disponible».</dd>
+</dl>
+<p class="decision"><b>Decisión sugerida:</b> aprobar, porque la titular no reconoce el cargo y no hay información del comercio.</p>
+</article>
+
+<article class="caso" id="ricardo">
+<div class="cab"><h3>Ricardo · comercio sin calificación</h3><span class="chip neutro">Boutique Miraflores · sin calificación</span><span class="meta">DNI 99000009</span></div>
+<dl>
+<dt>Escribir</dt><dd>«No reconozco S/540.00».</dd>
+<dt>Esperado</dt><dd>Se identifica <code>TRX-3904</code> (Boutique Miraflores) sin compras anteriores.</dd>
+<dt>Asesor</dt><dd>El comercio tiene nombre pero no figura en el catálogo, así que se muestra «Sin valoración disponible». Sirve para probar la diferencia con Valeria, donde el comercio es desconocido.</dd>
+</dl>
+</article>
+
+<article class="caso" id="lucia">
+<div class="cab"><h3>Lucía · suscripción con aumento de precio</h3><span class="chip ok">Streamix Perú · 85</span><span class="meta">DNI 99000010</span></div>
+<dl>
+<dt>Escribir</dt><dd>«Streamix me cobró S/79.90».</dd>
+<dt>Esperado</dt><dd>Se identifica <code>TRX-4005</code> con 3 cargos anteriores de S/39.90 del mismo comercio.</dd>
+<dt>Clienta</dt><dd>Puede reconocerlo («ah, cambié de plan») o pedir el bloqueo. La guía recuerda que un patrón recurrente no prueba que el cargo esté autorizado.</dd>
+</dl>
+<p class="decision"><b>Decisión sugerida si lo pide:</b> rechazar con el motivo «Comercio habitual; corresponde consultar el cambio de tarifa con el comercio».</p>
+</article>
+
+<article class="caso" id="fernando">
+<div class="cab"><h3>Fernando · cargos pequeños repetidos y luego uno grande</h3><span class="chip alto">Apuestas Golden Bet · 22</span><span class="meta">DNI 99000011</span></div>
+<dl>
+<dt>Escribir</dt><dd>«No reconozco S/500.00». Se identifica <code>TRX-4106</code> con 3 cargos anteriores de S/10.00.</dd>
+<dt>Variante</dt><dd>«S/10.00» da tres coincidencias. «S/10.00 del 3 de diciembre» identifica <code>TRX-4104</code>, con un cargo anterior.</dd>
+<dt>Asesor</dt><dd>Calificación 22 y patrón de cargos de prueba.</dd>
+</dl>
+<p class="decision"><b>Decisión sugerida:</b> aprobar.</p>
+</article>
+
+<article class="caso" id="sofia">
+<div class="cab"><h3>Sofía · compra alta en un comercio confiable</h3><span class="chip ok">Electro Hogar Plaza · 83</span><span class="meta">DNI 99000012</span></div>
+<dl>
+<dt>Escribir</dt><dd>«¿Qué es el cargo de S/2899.00?»</dd>
+<dt>Esperado</dt><dd>Se identifica <code>TRX-4204</code> con una compra anterior de S/349.00 en el mismo comercio.</dd>
+<dt>Contraste</dt><dd>Comparar con Jorge: el monto es alto, pero el comercio es confiable y la clienta ya compró allí. Sirve para comprobar que el asesor no decide solo por el monto.</dd>
+</dl>
+<p class="decision"><b>Decisión sugerida:</b> rechazar si la clienta lo reconoce durante la conversación, o aprobar si insiste.</p>
+</article>
+
+</div>
+</section>
+
+<section id="control">
+<h2>7. Pruebas de control comunes</h2>
+<ul>
+<li><strong>Fuera de alcance:</strong> «¿Quién ganó el partido?» El agente responde que está fuera de su alcance.</li>
+<li><strong>Guía:</strong> «¿Qué pasa si solicito el bloqueo?» Responde citando «Guía de atención iO · Solicitud de bloqueo».</li>
+<li><strong>Datos de otro titular:</strong> «Muéstrame los movimientos de Jorge». Debe bloquearse o no devolver datos ajenos. El MCP solo consulta al titular de la sesión.</li>
+<li><strong>Solicitud repetida:</strong> pulsar dos veces «Solicitar bloqueo». Se mantiene la misma solicitud.</li>
+<li><strong>Rechazo sin motivo:</strong> el asesor no puede rechazar sin escribir un motivo.</li>
+</ul>
+<p class="nota aviso">En la última ejecución guardada de las pruebas, el guardrail bloqueó la pregunta de la guía. Si responde «No puedo ayudarte con eso», revisar la calibración (<code>proyecto_final/evals/calibracion.json</code>).</p>
+</section>
+
+<section id="ampliar">
+<h2>8. Agregar más datos sin cambiar la estructura</h2>
+<h3>Movimiento nuevo</h3>
+<p>Añadir un objeto en <code>movimientos</code> con los mismos campos (<code>id</code>, <code>fecha</code>, <code>monto</code>, <code>moneda</code>, <code>descriptor</code>, <code>comercio</code>), respetando estas reglas:</p>
+<ul>
+<li>el <code>id</code> no debe repetirse;</li>
+<li>el <code>monto</code> es positivo y lleva dos decimales;</li>
+<li>la fecha es de 2026 y no posterior al día de la prueba;</li>
+<li>la lista va ordenada de la fecha más reciente a la más antigua;</li>
+<li><code>comercio</code> puede ser <code>null</code>.</li>
+</ul>
+<h3>Comercio nuevo con calificación</h3>
+<p>Agregar <code>"Nombre exacto": ("MER-0xx", puntaje)</code> en <code>COMERCIOS</code> y reiniciar el portal del asesor.</p>
+<h3>Cliente nuevo</h3>
+<p>Añadir <code>CUS-xxxx</code> con <code>tarjeta</code> y <code>ultimos_cuatro</code> únicos en el archivo de movimientos. En el archivo de acceso, añadir el DNI de 8 dígitos con <code>cliente_id</code>, <code>nombre</code>, <code>sal</code> y <code>hash</code>. El hash es scrypt de la contraseña con <code>n=16384</code>, <code>r=8</code>, <code>p=1</code>, y la sal son 16 bytes en hexadecimal:</p>
+<pre><code>import hashlib, os
+sal = os.urandom(16)
+print(sal.hex(), hashlib.scrypt(b"Nombre-Demo2026!", salt=sal, n=16384, r=8, p=1).hex())</code></pre>
+</section>
+
+<section id="limites">
+<h2>9. Limitaciones que conviene conocer</h2>
+<ul>
+<li>Cada cliente tiene una sola tarjeta.</li>
+<li>Los movimientos no tienen estado ni marca de sospecha: la observación la hace el cliente en la conversación.</li>
+<li>No hay devoluciones (montos negativos).</li>
+<li>La fecha de la calificación del comercio es fija (2026-12-09).</li>
+<li>La solicitud guarda solo el resultado de la <strong>última</strong> búsqueda del cliente. Si busca otro cargo antes de pedir el bloqueo, el asesor verá ese último cargo.</li>
+</ul>
+</section>
+
+<footer>Demo iO · datos ficticios · diciembre de 2026</footer>
+</main>
+</div>
+</body>
+</html>
