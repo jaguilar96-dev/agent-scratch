@@ -1,9 +1,12 @@
 # CI/CD del agente del equipo en el sandbox del workshop.
 #  - Pull request, push a main o a solution, y tags t*-v*: tests en contenedor. No toca Azure.
-#  - Desde main: comprueba las tres imágenes, publica en team-NN/ y entrega sus digests al pipeline de Terraform.
-# Azure solo confía en tokens OIDC de este repo y de la rama main (credencial federada): sin secretos ni environments
-# de GitHub (un job con `environment:` emite otro sujeto OIDC y el login fallaría).
+#  - Desde main: comprueba las tres imágenes, publica en team-NN/, entrega sus digests (artefacto para Terraform) y
+#    despliega la revisión en la Container App del equipo: el agente con los sidecars bank-mcp y bank-api.
+# Azure solo confía en tokens OIDC de este repo y de la rama main (credencial federada): el login no usa secretos, y no
+# hay environments de GitHub (un job con `environment:` emite otro sujeto OIDC y el login fallaría).
 # Variables del repositorio (Settings > Secrets and variables > Actions > Variables): ver devops/DESPLIEGUE.md.
+# Secretos del repositorio (pestaña Secrets): IO_CLIENTES_TOKEN, AGENT_ADVISOR_TOKEN y BANK_API_TOKEN; el workflow los
+# guarda como secretos de la Container App.
 # Sin ACR_LOGIN_SERVER, se omite la publicación.
 # S11: si DOMAIN está definida, el job evaluate revisa el reporte versionado (evals/reports/<DOMAIN>.json) y frena el
 # despliegue si no pasa el umbral, si tiene regresiones o si no corresponde al código. No llama a los jueces: la
@@ -83,11 +86,19 @@ jobs:
             fraud|fees|cards|loans|support) ;;
             *) fail "DOMAIN debe ser fraud, fees, cards, loans o support (valor: '$DOMAIN')." ;;
           esac
+          for v in IO_CLIENTES_TOKEN AGENT_ADVISOR_TOKEN BANK_API_TOKEN; do
+            [ -n "$(printenv "$v")" ] || fail "Falta el secreto $v del repositorio (ver devops/DESPLIEGUE.md)."
+          done
+          [ "$IO_CLIENTES_TOKEN" != "$AGENT_ADVISOR_TOKEN" ] \
+            || fail "IO_CLIENTES_TOKEN y AGENT_ADVISOR_TOKEN deben ser distintos: el agente no arranca si coinciden."
           echo "ACR_TEAM_PREFIX=$ACR_LOGIN_SERVER/team-$team" >> "$GITHUB_ENV"
         env:
           AZURE_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
           AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
           AZURE_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+          IO_CLIENTES_TOKEN: ${{ secrets.IO_CLIENTES_TOKEN }}
+          AGENT_ADVISOR_TOKEN: ${{ secrets.AGENT_ADVISOR_TOKEN }}
+          BANK_API_TOKEN: ${{ secrets.BANK_API_TOKEN }}
 
       - name: Construir y comprobar las imágenes de la demo
         run: |
@@ -135,6 +146,11 @@ jobs:
             '{git_sha: $git_sha, resource_group: $resource_group, container_app: $container_app,
               images: {agent: $agent, "bank-mcp": $bank_mcp, "bank-api": $bank_api}}' \
             > container-app-images.json
+          {
+            echo "AGENT_IMAGE=$agent"
+            echo "BANK_MCP_IMAGE=$bank_mcp"
+            echo "BANK_API_IMAGE=$bank_api"
+          } >> "$GITHUB_ENV"
 
       - name: Entregar los tres digests para Terraform
         uses: actions/upload-artifact@v4
@@ -142,3 +158,76 @@ jobs:
           name: container-app-images-${{ github.sha }}-${{ github.run_attempt }}
           path: container-app-images.json
           if-no-files-found: error
+
+      - name: Guardar los tokens como secretos de la Container App
+        # Los tres contenedores los leen por referencia a secreto (secretRef): el valor no queda en el template.
+        run: |
+          az extension add --name containerapp --upgrade --only-show-errors
+          az containerapp secret set -n "$CONTAINER_APP" -g "$RESOURCE_GROUP" -o none --secrets \
+            "io-clientes-token=$IO_CLIENTES_TOKEN" \
+            "agent-advisor-token=$AGENT_ADVISOR_TOKEN" \
+            "bank-api-token=$BANK_API_TOKEN"
+        env:
+          IO_CLIENTES_TOKEN: ${{ secrets.IO_CLIENTES_TOKEN }}
+          AGENT_ADVISOR_TOKEN: ${{ secrets.AGENT_ADVISOR_TOKEN }}
+          BANK_API_TOKEN: ${{ secrets.BANK_API_TOKEN }}
+
+      - name: Desplegar las tres imágenes en la Container App (agente + sidecars bank-mcp y bank-api)
+        # JSON Merge Patch solo del template: los secretos, el ingress, la identidad y el escalado quedan como están.
+        # El agente conserva las variables que puso Terraform y cambia solo las de esta tabla (ver devops/DESPLIEGUE.md).
+        run: |
+          app_id=$(az containerapp show -n "$CONTAINER_APP" -g "$RESOURCE_GROUP" --query id -o tsv)
+          url="https://management.azure.com${app_id}?api-version=2024-03-01"
+          az rest --method get --url "$url" > app.json
+          jq -r '.properties.latestRevisionName' app.json > previous-revision.txt
+
+          jq --arg agent_image "$AGENT_IMAGE" --arg mcp_image "$BANK_MCP_IMAGE" --arg api_image "$BANK_API_IMAGE" '
+            def plain($n; $v): {name: $n, value: $v};
+            def secret($n; $s): {name: $n, secretRef: $s};
+            def clean: map(if (.secretRef // "") != "" then {name, secretRef} else {name, value: (.value // "")} end);
+            ["MCP_URL", "MCP_SCOPE", "BANK_API_URL", "BANK_API_TOKEN", "IO_CLIENTES_TOKEN", "AGENT_ADVISOR_TOKEN"] as $ours
+            | ([.properties.template.containers[] | select(.name | IN("bank-mcp", "bank-api") | not)] | first) as $agent
+            | if $agent == null then error("La Container App no tiene el contenedor del agente.") else . end
+            | {properties: {template: {containers: [
+                {name: $agent.name, image: $agent_image, resources: {cpu: 0.5, memory: "1Gi"},
+                 env: ((($agent.env // []) | map(select(.name | IN($ours[]) | not)) | clean) + [
+                   plain("MCP_URL"; "http://127.0.0.1:8200/mcp"),
+                   plain("BANK_API_URL"; "http://127.0.0.1:8300"),
+                   secret("BANK_API_TOKEN"; "bank-api-token"),
+                   secret("IO_CLIENTES_TOKEN"; "io-clientes-token"),
+                   secret("AGENT_ADVISOR_TOKEN"; "agent-advisor-token")
+                 ])},
+                {name: "bank-mcp", image: $mcp_image, resources: {cpu: 0.25, memory: "0.5Gi"},
+                 env: [plain("BANK_API_URL"; "http://127.0.0.1:8300"), secret("BANK_API_TOKEN"; "bank-api-token")]},
+                {name: "bank-api", image: $api_image, resources: {cpu: 0.25, memory: "0.5Gi"},
+                 env: [plain("BANK_DB_PATH"; "/var/lib/agent/bank.sqlite3"), secret("BANK_API_TOKEN"; "bank-api-token")]}
+              ]}}}' app.json > patch.json
+
+          jq '.properties.template.containers[] | {name, image, env: [.env[].name]}' patch.json
+          az rest --method patch --url "$url" --body @patch.json --headers "Content-Type=application/json" -o none
+
+      - name: Esperar a que la revisión nueva esté activa
+        run: |
+          previous=$(cat previous-revision.txt)
+          rev="" state=""
+          for i in $(seq 1 30); do
+            read -r provisioning rev < <(az containerapp show -n "$CONTAINER_APP" -g "$RESOURCE_GROUP" \
+              --query "[properties.provisioningState, properties.latestRevisionName]" -o tsv)
+            echo "Container App: $provisioning ($rev)"
+            [ "$provisioning" = Failed ] && { echo "::error::Azure rechazó el template: revisa el log del paso anterior."; exit 1; }
+            [ "$provisioning" = Succeeded ] && [ "$rev" != "$previous" ] && break
+            sleep 10
+          done
+          [ "$rev" != "$previous" ] || { echo "::error::No se creó una revisión nueva (sigue $previous)."; exit 1; }
+          for i in $(seq 1 30); do
+            state=$(az containerapp revision show -n "$CONTAINER_APP" -g "$RESOURCE_GROUP" --revision "$rev" \
+              --query "properties.runningState" -o tsv)
+            echo "$rev: $state"
+            case "$state" in
+              Running*) exit 0 ;;
+              *Failed*) echo "::error::La revisión $rev no arrancó: revisa los logs de los tres contenedores."; exit 1 ;;
+            esac
+            sleep 10
+          done
+          echo "::error::La revisión $rev no llegó a Running en 5 minutos (estado: $state)."
+          exit 1
