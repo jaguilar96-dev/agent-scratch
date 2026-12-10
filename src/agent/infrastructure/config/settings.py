@@ -101,6 +101,8 @@ class BankSettings(_EnvSettings):
     model_config = SettingsConfigDict(env_prefix="BANK_")
 
     db_path: Path = ROOT / "data" / "bank.sqlite3"
+    api_url: str = "http://127.0.0.1:8300"
+    api_token: SecretStr = SecretStr("")
 
 
 class Settings(_EnvSettings):

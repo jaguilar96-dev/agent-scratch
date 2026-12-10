@@ -1,4 +1,4 @@
-"""McpTools contra el mock MCP en memoria: las mismas tools y errores que verá el agente, sin red."""
+"""McpTools contra el mock MCP con consultas HTTP a la API del banco."""
 
 import asyncio
 import json
@@ -12,8 +12,8 @@ from agent.infrastructure.mcp.mcp_tools import DOMAIN_HEADER, McpTools, mcp_clie
 
 
 @pytest.fixture
-def mcp_tools(tmp_path):
-    return McpTools(create_server(tmp_path / "bank.sqlite3"))
+def mcp_tools(bank_api):
+    return McpTools(create_server())
 
 
 def test_definitions_mark_the_sensitive_actions(mcp_tools):

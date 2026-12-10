@@ -4,39 +4,12 @@ from collections.abc import Iterator
 from contextlib import closing, contextmanager
 from pathlib import Path
 
-from agent.domain.errors import AgentError, ErrorKind
 from agent.domain.models import Decision, ToolCall, ToolResult
 
 
-def migrate_pending_actions(db: sqlite3.Connection) -> None:
-    """Agrega la tabla dentro de la transacción de inicialización del llamador."""
-    if db.execute("PRAGMA user_version").fetchone()[0] >= 2:
-        return
-    db.execute("""
-        CREATE TABLE pending_actions (
-            session_id TEXT NOT NULL,
-            action_id TEXT NOT NULL,
-            tool_name TEXT NOT NULL,
-            arguments TEXT NOT NULL,
-            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            decision TEXT CHECK (decision IN ('approve', 'reject')),
-            decided_at TEXT,
-            execution_status TEXT CHECK (execution_status IN ('unconfirmed', 'ok', 'error')),
-            execution_result TEXT,
-            PRIMARY KEY (session_id, action_id)
-        )
-        """)
-    db.execute("CREATE UNIQUE INDEX pending_actions_by_session ON pending_actions(session_id) WHERE decision IS NULL")
-    db.execute("PRAGMA user_version = 2")
-
-
-class SqlitePendingActions:
+class PendingActionStore:
     def __init__(self, path: Path) -> None:
         self.path = path
-        path.parent.mkdir(parents=True, exist_ok=True)
-        with self._database() as db:
-            db.execute("BEGIN IMMEDIATE")
-            migrate_pending_actions(db)
 
     def pending(self, session_id: str) -> ToolCall | None:
         with self._database() as db:
@@ -74,11 +47,8 @@ class SqlitePendingActions:
 
     @contextmanager
     def _database(self) -> Iterator[sqlite3.Connection]:
-        try:
-            with closing(sqlite3.connect(self.path)) as db, db:
-                yield db
-        except sqlite3.Error as error:
-            raise AgentError(ErrorKind.UPSTREAM, "No se pudo acceder a las acciones pendientes en SQLite.") from error
+        with closing(sqlite3.connect(self.path)) as db, db:
+            yield db
 
 
 def _tool_call(row: tuple[str, str, str]) -> ToolCall:

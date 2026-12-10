@@ -25,6 +25,8 @@ from agent.infrastructure.bootstrap import create_app
 from agent.infrastructure.config.settings import FoundrySettings, Settings
 from agent.infrastructure.mcp.mcp_tools import McpTools
 
+pytestmark = pytest.mark.usefixtures("bank_api")
+
 
 def make_client(chat_model, chunks: list[Chunk] | None = None, tools: FakeTools | None = None) -> TestClient:
     # el dominio de FakeTools: la skill de fees deja pasar sus tools
@@ -64,14 +66,14 @@ def test_chat_keeps_session_id():
 
 
 @pytest.mark.parametrize("customer_id", ["CUS-1001", "CUS-1002"])
-def test_chat_queries_subscription_for_session_customer_only(tmp_path, customer_id):
+def test_chat_queries_subscription_for_session_customer_only(customer_id):
     arguments = {"customer_id": customer_id, "reference": "OP-781245"}
     model = ToolCallingChatModel(
         ToolCall(id="details", name="get_transaction_details", arguments=arguments),
         ToolCall(id="history", name="get_merchant_history", arguments=arguments),
     )
     settings = Settings(_env_file=None, domain="fraud", foundry=FoundrySettings(_env_file=None, auth_provider="api_key"))
-    tools = McpTools(create_server(tmp_path / "bank.sqlite3"))
+    tools = McpTools(create_server())
     app = create_app(chat_model=model, settings=settings, embedder=FakeEmbedder(),
                      knowledge_base=FakeKnowledgeBase(), tools=tools)
     response = TestClient(app).post("/chat", json={"message": "Cliente de la sesión: CUS-1001.\nNo reconozco OP-781245."})

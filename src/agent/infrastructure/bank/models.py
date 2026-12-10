@@ -1,4 +1,4 @@
-"""Lo que devuelven las tools del mock MCP: los mismos modelos de bank-mcp, para que el contrato coincida."""
+"""Modelos que comparten la API y las tools MCP del Banco Demo."""
 
 from datetime import date
 from enum import StrEnum

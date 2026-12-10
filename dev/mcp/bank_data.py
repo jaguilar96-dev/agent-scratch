@@ -6,10 +6,9 @@ Se cargan en memoria al arrancar: las acciones (bloquear, registrar, actualizar)
 from copy import deepcopy
 from datetime import date
 
-from bank_models import (
+from agent.infrastructure.bank.demo_cards import CARDS
+from agent.infrastructure.bank.models import (
     Branch,
-    Card,
-    CardStatus,
     ChargedFee,
     Claim,
     CreditLine,
@@ -25,12 +24,6 @@ CUSTOMERS = [
              phone="+51 900 100 102", segment="personal"),
     Customer(id="CUS-1003", full_name="Valentina Rojas Paredes", document_masked="****1946", email="valentina.rojas@correo.demo",
              phone="+51 900 100 103", segment="premium"),
-]
-
-CARDS = [
-    Card(id="CRD-2001", customer_id="CUS-1001", product="Visa Clásica", last4="4417", status=CardStatus.ACTIVE, currency="PEN"),
-    Card(id="CRD-2002", customer_id="CUS-1002", product="Visa Platinum", last4="9083", status=CardStatus.ACTIVE, currency="PEN"),
-    Card(id="CRD-2003", customer_id="CUS-1003", product="Mastercard Black", last4="6625", status=CardStatus.ACTIVE, currency="PEN"),
 ]
 
 CREDIT_LINES = {

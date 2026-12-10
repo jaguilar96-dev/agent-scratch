@@ -3,8 +3,8 @@
 from collections.abc import Iterator
 from datetime import date
 
-from bank_data import CARDS
-from bank_models import Card, TransactionDetails
+from agent.infrastructure.bank.demo_cards import CARDS
+from agent.infrastructure.bank.models import Card, TransactionDetails
 
 
 def _movement(

@@ -47,6 +47,7 @@ añadiera el CI. El agente las recibe con estos nombres:
 | `AZURE_CLIENT_ID` | Terraform | identidad administrada del equipo (`DefaultAzureCredential`) |
 | `TEAM_ID`, `APPLICATIONINSIGHTS_CONNECTION_STRING` | Terraform | equipo y trazas |
 | `COSMOS_*`, `SEARCH_ENDPOINT`, `SEARCH_INDEX`, `MCP_URL`, `MCP_SCOPE`, `KEY_VAULT_URI` | Terraform | los bloques de T2, T3 y T4 (coinciden con el prefijo de su bloque de settings) |
+| `BANK_API_URL`, `BANK_API_TOKEN` | Configuración del despliegue | URL interna y token de la API que registra las acciones que revisa el asesor |
 | `DOMAIN` | la imagen (`--build-arg DOMAIN`, variable `DOMAIN` del repo) | prompt del dominio |
 | `FOUNDRY_AUTH_PROVIDER=entra_id` | la imagen | sin api key: Managed Identity |
 | `KNOWLEDGE_BASE=azure_search` | la imagen | la imagen no lleva `data/`: el índice es el de AI Search (`SEARCH_*`) |
@@ -55,6 +56,8 @@ añadiera el CI. El agente las recibe con estos nombres:
 | `GUARD_THRESHOLD` | el código (`settings.py`, por defecto 0.5) | S12: el umbral calibrado con `uv run eval --guardrail` |
 
 El contenedor escucha en el **8000** con un usuario sin privilegios; el ingress de la Container App apunta a ese puerto.
+
+Para desplegar esta rama con tools, ejecuta también la imagen del target `bank-api` en la red privada, con almacenamiento persistente para `BANK_DB_PATH`. Configura su URL y el token en el agente. El workflow actual despliega la imagen del agente.
 
 ## Qué sale en el ACR
 

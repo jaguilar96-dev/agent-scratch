@@ -48,19 +48,23 @@ copy .env.example .env
 uv sync
 uv run pytest
 uv run python dev/mock_foundry.py
+uv run uvicorn dev.api.bank_api:create_app --factory --host 127.0.0.1 --port 8300
+uv run python dev/mcp/mock_mcp.py
 uv run uvicorn agent.infrastructure.bootstrap:create_app --factory
 uv run python dev/chat.py
 ```
 
-El mock de Foundry, el agente y el chat corren cada uno en su propia terminal. `.env.example` apunta al mock, así que no hace falta Azure.
+Levanta los servicios en ese orden, cada uno en su propia terminal. `.env.example` apunta a los servicios locales, así que no hace falta Azure.
 
 El paso a paso de cada sesión (configuración, ejecución, pruebas y problemas frecuentes) está en el repo de labs del workshop.
 
-### Movimientos demo con SQLite
+### API del Banco Demo con SQLite
 
-Ejecuta `uv run python dev/mcp/mock_mcp.py` en su propia terminal y configura `MCP_URL=http://127.0.0.1:8200/mcp` en el agente. El MCP inicializa 157 movimientos ficticios en `data/bank.sqlite3`. El agente usa el mismo archivo para las acciones que esperan la decisión del asesor. El primer arranque actualiza el esquema y conserva los movimientos existentes.
+El MCP consulta los movimientos en la API del Banco Demo. El agente usa la misma API para guardar las acciones pendientes, la decisión del asesor y el resultado de la ejecución. `BANK_API_URL` apunta a esa API y `MCP_URL` apunta al servidor de tools.
 
-`BANK_DB_PATH` permite indicar un archivo SQLite de trabajo. Para demos y pruebas de aprobación, apunta a una copia local fuera de Git y usa esa ruta tanto en el agente como en el MCP. Docker Compose guarda la base del agente en el volumen `bank-data`.
+La API prepara `data/bank.sqlite3` al arrancar. Si la tabla de movimientos no existe, carga los 157 movimientos de ejemplo. Puedes ejecutar la misma inicialización con `uv run python -m dev.api.database`. Para demos y pruebas de aprobación, configura `BANK_DB_PATH` con una copia local fuera de Git. Si configuras `BANK_API_TOKEN`, usa el mismo valor en la API, el MCP y el agente.
+
+Docker Compose guarda SQLite en el volumen `bank-data`, que monta el servicio `bank-api`. Para levantar los mocks y el agente con el corpus ya publicado, usa `docker compose -f devops/compose.yaml -f devops/compose.mock.yaml up --build agent`.
 
 Con `DOMAIN=fraud`, prueba en el chat «Soy CUS-1001. No reconozco la operación OP-781245 por S/ 24.90 del 15/10/2026. Veo GOOG*YT. ¿Qué es y ya me lo cobraron antes?». La consulta de detalle identifica YouTube Premium y el historial devuelve los seis cobros del comercio entre mayo y octubre de 2026. En `io-clientes`, el código de cliente ya viene de la sesión.
 
@@ -71,7 +75,7 @@ src/agent/
 ├── domain/          contratos y puertos; no importa nada externo
 ├── application/     casos de uso; solo conocen los puertos
 └── infrastructure/  API, Foundry, búsqueda, persistencia, configuración y bootstrap
-dev/                 herramientas locales: mock de Foundry y cliente de consola
+dev/                 API del Banco Demo, MCP simulado, mock de Foundry y cliente de consola
 devops/              contenedor y compose
 ```
 
