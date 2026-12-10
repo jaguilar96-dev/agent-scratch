@@ -121,13 +121,7 @@ def facts_found(answer: str, key_facts: list[str]) -> bool:
 def _normalize(text: str) -> str:
     without_accents = unicodedata.normalize("NFKD", text.lower()).encode("ascii", "ignore").decode()
     spaced = " ".join(re.sub(r"[^\w%/.,$-]+", " ", without_accents).split())
-    compact = re.sub(r"(?<=s/) | (?=%)", "", spaced)
-    # Unifica los miles en soles: S/ 3 000 y S/3,000 representan el mismo importe.
-    return re.sub(
-        r"(?<=s/)\d{1,3}(?:[ ,]\d{3})+(?!\d)",
-        lambda match: re.sub(r"[ ,]", "", match.group()),
-        compact,
-    )
+    return re.sub(r"(?<=s/) | (?=%)", "", spaced)  # S11: "S/ 0.10" y "S/0.10", "6.5 %" y "6.5%" son el mismo dato
 
 
 def summarize(results: Sequence[CaseResult]) -> EvalSummary:
