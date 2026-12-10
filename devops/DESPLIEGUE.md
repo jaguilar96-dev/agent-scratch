@@ -65,7 +65,7 @@ recibe estos nombres:
 | `KNOWLEDGE_BASE=azure_search` | la imagen | la imagen no lleva `data/`: el índice es el de AI Search (`SEARCH_*`) |
 | `AGENT_RUNTIME=agent_framework` | la imagen | el runtime con el que terminan las sesiones 7 y 8 |
 | `GUARDRAILS=decision` | la imagen | S12: decision-1 revisa cada mensaje y cada respuesta; si decision-1 no responde, el turno falla (no se atiende sin guardia) |
-| `GUARD_THRESHOLD` | el código (`settings.py`, por defecto 0.5) | S12: el umbral calibrado con `uv run eval --guardrail` |
+| `GUARD_THRESHOLD` | el código (`settings.py`, por defecto 0.9) | S12: el umbral calibrado con `uv run eval --guardrail` |
 
 ## Despliegue de la revisión y entrega a Terraform
 
