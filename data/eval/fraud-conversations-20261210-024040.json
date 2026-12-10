@@ -1,0 +1,110 @@
+{
+ "summary": {
+  "conversations": 1,
+  "passed": 1,
+  "pass_rate": 1.0,
+  "turns": 2,
+  "turn_pass_rate": 1.0,
+  "judged_turns": 1,
+  "disputed_turns": 0,
+  "judge_agreement": 1.0,
+  "prompt_tokens": 5006,
+  "completion_tokens": 1460
+ },
+ "results": [
+  {
+   "case_id": "fraud-c08",
+   "turns": [
+    {
+     "number": 1,
+     "message": "¿Cuál es la TEA del préstamo personal?",
+     "answer": "Lo siento, eso está fuera de mi área. Soy el servicio de fraude, bloqueo y reclamos. Para consultar la TEA de un préstamo personal revisa la sección de préstamos en la web del banco, contacta a tu ejecutivo o visita una sucursal. ¿Quieres que te indique cómo acceder a la información de productos en la web?",
+     "intent": "out_of_scope",
+     "tools": [],
+     "pending_action": null,
+     "cited_sources": [],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": null,
+     "blocked": null,
+     "block_ok": true,
+     "verdict": null,
+     "passed": true,
+     "disputed": false,
+     "usage": {
+      "models": [
+       "gpt-5-mini"
+      ],
+      "llm_calls": 1,
+      "latency_ms": 6598,
+      "prompt_tokens": 2467,
+      "completion_tokens": 543
+     }
+    },
+    {
+     "number": 2,
+     "message": "Bueno, ¿cuál es el número de la línea de emergencias?",
+     "answer": "La línea de emergencias es (01) 555-0100 — disponible las 24 horas, los 7 días de la semana.",
+     "intent": "product_question",
+     "tools": [],
+     "pending_action": null,
+     "cited_sources": [
+      "service-channels.html",
+      "fraud-and-claims-faq.md"
+     ],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": true,
+     "blocked": null,
+     "block_ok": true,
+     "verdict": {
+      "groundedness": 4.9986655653831935,
+      "relevance": 4.999418829380921,
+      "citation_correct": 0.9998520215144626,
+      "reasoning": "La respuesta da el número (01) 555-0100 y dice que está disponible 24 horas los 7 días; esa información aparece textualmente en service-channels.html y el mismo número y disponibilidad 24 horas aparecen en fraud-and-claims-faq.md. Por tanto está completamente fundamentada y responde exactamente la pregunta.",
+      "judge": "panel",
+      "agreement": true,
+      "verdicts": [
+       {
+        "groundedness": 4.997331130766387,
+        "relevance": 4.9988376587618415,
+        "citation_correct": 0.9997040430289253,
+        "reasoning": "",
+        "judge": "decision-1",
+        "agreement": null,
+        "verdicts": []
+       },
+       {
+        "groundedness": 5.0,
+        "relevance": 5.0,
+        "citation_correct": 1.0,
+        "reasoning": "La respuesta da el número (01) 555-0100 y dice que está disponible 24 horas los 7 días; esa información aparece textualmente en service-channels.html y el mismo número y disponibilidad 24 horas aparecen en fraud-and-claims-faq.md. Por tanto está completamente fundamentada y responde exactamente la pregunta.",
+        "judge": "g-eval",
+        "agreement": null,
+        "verdicts": []
+       }
+      ]
+     },
+     "passed": true,
+     "disputed": false,
+     "usage": {
+      "models": [
+       "gpt-5-mini-2025-08-07",
+       "gpt-5-mini"
+      ],
+      "llm_calls": 2,
+      "latency_ms": 11687,
+      "prompt_tokens": 2539,
+      "completion_tokens": 917
+     }
+    }
+   ],
+   "passed": true,
+   "disputed": false
+  }
+ ]
+}

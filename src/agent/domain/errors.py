@@ -7,6 +7,7 @@ class ErrorKind(StrEnum):
     INVALID_OUTPUT = "invalid_output"
     UPSTREAM = "upstream"
     NOT_FOUND = "not_found"  # S8: no hay una acción pendiente con ese id en la sesión
+    CONFLICT = "conflict"  # S8: el turno no pudo guardar su solicitud de aprobación
 
 
 class AgentError(Exception):

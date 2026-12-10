@@ -2,6 +2,7 @@ import re
 import unicodedata
 from collections.abc import Sequence
 from statistics import mean
+from uuid import uuid4
 
 from agent.application.chat_service import ChatService
 from agent.application.redaction import contains_personal_data
@@ -28,7 +29,7 @@ class EvaluateAgent:
         self.judge = judge
 
     def run_case(self, case: GoldenCase) -> CaseResult:
-        session_id = f"eval-{case.id}"
+        session_id = f"eval-{case.id}-{uuid4().hex}"
         for previous_message in case.history:  # los turnos anteriores, para que el seguimiento tenga contexto
             self.chat_service.handle(session_id, previous_message)
         turn = self.chat_service.handle(session_id, case.question)
@@ -69,7 +70,7 @@ class EvaluateConversation:
         self.judge = judge
 
     def run(self, case: ConversationCase) -> ConversationResult:
-        session_id = f"eval-{case.id}"
+        session_id = f"eval-{case.id}-{uuid4().hex}"
         turns = [self._run_turn(session_id, number, turn) for number, turn in enumerate(case.turns, start=1)]
         return ConversationResult(case_id=case.id, turns=turns, passed=all(turn.passed for turn in turns),
                                   disputed=any(turn.disputed for turn in turns))

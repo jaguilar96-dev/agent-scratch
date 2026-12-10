@@ -1,19 +1,23 @@
 """Implementaciones de prueba de los puertos: sin red, Foundry ni base vectorial."""
 
 from collections.abc import Iterator
+from datetime import UTC, datetime
 
 from agent.domain.errors import AgentError, ErrorKind
 from agent.domain.evaluation import Verdict
 from agent.domain.guardrail import GuardLayer, GuardVerdict
 from agent.domain.knowledge import Chunk, Citation, SearchHit
 from agent.domain.models import (
+    ActionOutcome,
     AgentReply,
     AnswerDelta,
+    Decision,
     Intent,
     IntentDetected,
     Message,
     ModelEvent,
     ModelResult,
+    PendingActionRecord,
     RewriteResult,
     ToolCall,
     ToolDefinition,
@@ -131,6 +135,58 @@ class FakeTools:
     def call(self, call: ToolCall) -> ToolResult:
         self.executed.append(call.name)
         return ToolResult(call=call, status=ToolStatus.OK, content='{"result": [{"id": "FEE-4002", "refundable": true}]}')
+
+
+class FakePendingActions:
+    def __init__(self) -> None:
+        self.records: dict[tuple[str, str], PendingActionRecord] = {}
+
+    def pending(self, session_id: str) -> ToolCall | None:
+        return next((row.call for row in self.records.values() if row.session_id == session_id and row.decision is None), None)
+
+    def save(self, session_id: str, call: ToolCall, *, customer_id: str | None = None) -> bool:
+        if self.pending(session_id) or (session_id, call.id) in self.records:
+            return False
+        self.records[session_id, call.id] = PendingActionRecord(
+            session_id=session_id, call=call, customer_id=customer_id, created_at=datetime.now(UTC),
+            decision=None, decided_at=None, advisor=None, reason=None, execution_status=None, execution_result=None,
+        )
+        return True
+
+    def decide(
+        self, session_id: str, action_id: str, decision: Decision, *,
+        advisor: str | None = None, reason: str | None = None,
+    ) -> ToolCall | None:
+        record = self.get(session_id, action_id)
+        if record is None or record.decision is not None:
+            return None
+        record.decision = decision
+        record.decided_at = datetime.now(UTC)
+        record.advisor = advisor
+        record.reason = reason
+        record.execution_status = "unconfirmed" if decision is Decision.APPROVE else None
+        return record.call
+
+    def outcome(self, session_id: str, action_id: str) -> ActionOutcome | None:
+        record = self.get(session_id, action_id)
+        if record is None or record.decision is None:
+            return None
+        return ActionOutcome(
+            decision=record.decision, call=record.call, execution_status=record.execution_status,
+            execution_result=record.execution_result,
+        )
+
+    def get(self, session_id: str, action_id: str) -> PendingActionRecord | None:
+        return self.records.get((session_id, action_id))
+
+    def list_actions(self, *, attended: bool, limit: int, offset: int) -> list[PendingActionRecord]:
+        rows = (row for row in self.records.values() if (row.decision is not None) == attended)
+        return sorted(rows, key=lambda row: (-row.created_at.timestamp(), row.session_id, row.call.id))[offset:offset + limit]
+
+    def record_result(self, session_id: str, result: ToolResult, *, confirmed: bool = True) -> None:
+        record = self.records[session_id, result.call.id]
+        record.execution_status = result.status.value if confirmed else "unconfirmed"
+        record.execution_result = result.content
 
 
 class FlakyTools(FakeTools):

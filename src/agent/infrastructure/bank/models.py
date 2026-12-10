@@ -1,4 +1,4 @@
-"""Lo que devuelven las tools del mock MCP: los mismos modelos de bank-mcp, para que el contrato coincida."""
+"""Modelos que comparten la API y las tools MCP del Banco Demo."""
 
 from datetime import date
 from enum import StrEnum
@@ -25,6 +25,23 @@ class Transaction(BaseModel):
     channel: str
 
 
+class TransactionDetails(Transaction):
+    operation_number: str
+    statement_code: str
+    merchant: str | None
+    service: str | None
+    category: str
+    card_last4: str | None
+
+
+class MerchantCharge(BaseModel):
+    operation_number: str
+    date: date
+    amount: float
+    currency: str
+    service: str | None
+
+
 class ChargedFee(BaseModel):
     id: str
     date: date
@@ -44,6 +61,7 @@ class RefundRequest(BaseModel):
 class CardStatus(StrEnum):
     ACTIVE = "active"
     BLOCKED = "blocked"
+    TEMPORARILY_BLOCKED = "temporarily_blocked"
 
 
 class Card(BaseModel):

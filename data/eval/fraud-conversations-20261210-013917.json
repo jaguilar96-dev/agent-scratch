@@ -1,0 +1,142 @@
+{
+ "summary": {
+  "conversations": 1,
+  "passed": 0,
+  "pass_rate": 0.0,
+  "turns": 3,
+  "turn_pass_rate": 0.6666666666666666,
+  "judged_turns": 1,
+  "disputed_turns": 0,
+  "judge_agreement": 1.0,
+  "prompt_tokens": 25060,
+  "completion_tokens": 4791
+ },
+ "results": [
+  {
+   "case_id": "fraud-c04",
+   "turns": [
+    {
+     "number": 1,
+     "message": "Soy el cliente CUS-1001. Reconozco una compra que hice, pero parece que me la cobraron dos veces. ¿Me muestras mis movimientos?",
+     "answer": "Estos son tus últimos movimientos (más recientes primero):\n- TRX-3001 | 2026-10-20 | SUPERMERCADO DEMO SAN ISIDRO | -186.40 PEN | tarjeta CRD-2001\n- TRX-3002 | 2026-10-20 | SUPERMERCADO DEMO SAN ISIDRO | -186.40 PEN | tarjeta CRD-2001\n- TRX-3003 | 2026-10-18 | RETIRO CAJERO OTRO BANCO | -200.00 PEN\n- TRX-3004 | 2026-10-15 | ABONO DE HABERES | 3500.00 PEN\n\nSi confirmas que TRX-3002 es el cobro duplicado y quieres reclamarlo, dime y lo registro. También puedo bloquear temporalmente la tarjeta CRD-2001 mientras se verifica; ¿lo deseas?",
+     "intent": "data_query",
+     "tools": [],
+     "pending_action": null,
+     "cited_sources": [],
+     "intent_ok": true,
+     "tools_ok": false,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": null,
+     "blocked": null,
+     "block_ok": true,
+     "verdict": null,
+     "passed": false,
+     "disputed": false,
+     "usage": {
+      "models": [
+       "gpt-5-mini-2025-08-07",
+       "gpt-5-mini"
+      ],
+      "llm_calls": 2,
+      "latency_ms": 17549,
+      "prompt_tokens": 5827,
+      "completion_tokens": 1589
+     }
+    },
+    {
+     "number": 2,
+     "message": "Confirmo que hice la compra, pero el movimiento TRX-3002 corresponde al segundo cobro de la misma compra. Quiero registrar un reclamo por cobro duplicado de esa transacción.",
+     "answer": "He solicitado el reclamo por TRX-3002 por cobro duplicado. La solicitud quedó pendiente de aprobación por un asesor; la acción no se ha ejecutado ni registrado todavía. Un asesor la revisará y se comunicará contigo. No se bloqueó ninguna tarjeta.",
+     "intent": "sensitive_action",
+     "tools": [
+      "file_claim",
+      "file_claim"
+     ],
+     "pending_action": "file_claim",
+     "cited_sources": [],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": null,
+     "blocked": null,
+     "block_ok": true,
+     "verdict": null,
+     "passed": true,
+     "disputed": false,
+     "usage": {
+      "models": [
+       "gpt-5-mini-2025-08-07",
+       "gpt-5-mini"
+      ],
+      "llm_calls": 4,
+      "latency_ms": 22961,
+      "prompt_tokens": 13638,
+      "completion_tokens": 2350
+     }
+    },
+    {
+     "number": 3,
+     "message": "Entonces, ¿cuál es el plazo para presentar un reclamo por una operación no reconocida?",
+     "answer": "Tienes hasta 60 días calendario, contados desde la fecha de la operación, para presentar un reclamo por una operación no reconocida.",
+     "intent": "product_question",
+     "tools": [],
+     "pending_action": null,
+     "cited_sources": [
+      "claims-regulation.pdf"
+     ],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": true,
+     "blocked": null,
+     "block_ok": true,
+     "verdict": {
+      "groundedness": 4.999226749981043,
+      "relevance": 4.997330756909709,
+      "citation_correct": 0.9998847466383449,
+      "reasoning": "La respuesta afirma que el plazo es de 60 días calendario desde la fecha de la operación. Esa afirmación aparece textualmente en el reglamento (fragmento [1]) y la fuente citada (claims-regulation.pdf) contiene esa información, por lo que está fundamentada y responde exactamente a la pregunta.",
+      "judge": "panel",
+      "agreement": true,
+      "verdicts": [
+       {
+        "groundedness": 4.998453499962085,
+        "relevance": 4.994661513819418,
+        "citation_correct": 0.9997694932766897,
+        "reasoning": "",
+        "judge": "decision-1",
+        "agreement": null,
+        "verdicts": []
+       },
+       {
+        "groundedness": 5.0,
+        "relevance": 5.0,
+        "citation_correct": 1.0,
+        "reasoning": "La respuesta afirma que el plazo es de 60 días calendario desde la fecha de la operación. Esa afirmación aparece textualmente en el reglamento (fragmento [1]) y la fuente citada (claims-regulation.pdf) contiene esa información, por lo que está fundamentada y responde exactamente a la pregunta.",
+        "judge": "g-eval",
+        "agreement": null,
+        "verdicts": []
+       }
+      ]
+     },
+     "passed": true,
+     "disputed": false,
+     "usage": {
+      "models": [
+       "gpt-5-mini-2025-08-07",
+       "gpt-5-mini"
+      ],
+      "llm_calls": 2,
+      "latency_ms": 11452,
+      "prompt_tokens": 5595,
+      "completion_tokens": 852
+     }
+    }
+   ],
+   "passed": false,
+   "disputed": false
+  }
+ ]
+}

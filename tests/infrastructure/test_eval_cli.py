@@ -1,7 +1,7 @@
 import json
 
 import pytest
-from fakes import FakeChatModel, FakeEmbedder, FakeJudge, FakeKnowledgeBase
+from fakes import FakeChatModel, FakeEmbedder, FakeJudge, FakeKnowledgeBase, FakePendingActions
 
 from agent.application.chat_service import ChatService
 from agent.domain.knowledge import Chunk
@@ -37,7 +37,7 @@ def fake_agent(monkeypatch):
     def chat_service(settings):
         return ChatService(model=FakeChatModel(sources=[1]), rewriter=FakeChatModel(), embedder=FakeEmbedder(),
                            knowledge_base=FakeKnowledgeBase([REGULATION]), store=InMemoryConversationStore(),
-                           system_prompt="SYS", max_turns=10, top_k=5)
+                           system_prompt="SYS", max_turns=10, top_k=5, pending_actions=FakePendingActions())
 
     monkeypatch.setattr(cli, "build_chat_service", chat_service)
     monkeypatch.setattr(cli, "build_judge", lambda settings, kind: FakeJudge())
@@ -180,7 +180,7 @@ def test_the_conversations_run_with_the_guardrails_that_are_deployed(root, monke
         kinds.append(settings.guardrails)
         return ChatService(model=FakeChatModel(), rewriter=FakeChatModel(), embedder=FakeEmbedder(),
                            knowledge_base=FakeKnowledgeBase(), store=InMemoryConversationStore(), system_prompt="SYS",
-                           max_turns=10, top_k=5)
+                           max_turns=10, top_k=5, pending_actions=FakePendingActions())
 
     monkeypatch.setattr(cli, "build_chat_service", chat_service)
     monkeypatch.setattr(cli, "build_judge", lambda settings, kind: FakeJudge())

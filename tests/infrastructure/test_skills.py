@@ -17,9 +17,10 @@ def test_there_is_one_skill_per_domain():
 def test_skill_only_lists_tools_its_domain_can_see(domain):
     skill = load_skill(domain)
     domain_tools = {tool["name"] for tool in CONTRACT if domain in tool["domains"]}
+    max_tool_rounds = 8 if domain == "fraud" else 5
     assert skill.name == domain
     assert set(skill.tools) == domain_tools  # ni una tool de otro dominio, ni una del dominio olvidada
-    assert 1 <= skill.max_tool_rounds <= 5
+    assert 1 <= skill.max_tool_rounds <= max_tool_rounds
     assert "Terminas cuando" in skill.instructions  # criterio de terminación escrito, no solo el tope de vueltas
 
 

@@ -7,6 +7,21 @@ services:
     build: { context: .., dockerfile: devops/Dockerfile, target: runtime }
     image: agent:local
     ports: ["8000:8000"]
+    environment:
+      BANK_API_URL: http://bank-api:8300
+    depends_on:
+      bank-api:
+        condition: service_healthy
+    env_file:
+      - path: ../.env
+        required: false
+
+  bank-api:
+    build: { context: .., dockerfile: devops/Dockerfile, target: bank-api }
+    environment:
+      BANK_DB_PATH: /var/lib/agent/bank.sqlite3
+    volumes:
+      - bank-data:/var/lib/agent
     env_file:
       - path: ../.env
         required: false
@@ -15,3 +30,6 @@ services:
     build: { context: .., dockerfile: devops/Dockerfile, target: test }
     image: agent:test
     profiles: ["test"]
+
+volumes:
+  bank-data:

@@ -1,4 +1,7 @@
 import json
+import sqlite3
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 from uuid import UUID, uuid4
 
 import pytest
@@ -8,16 +11,21 @@ from fakes import (
     FakeEmbedder,
     FakeKnowledgeBase,
     FakeTools,
+    FlakyTools,
     InterruptedChatModel,
     ToolCallingChatModel,
 )
 from fastapi.testclient import TestClient
+from mock_mcp import create_server
 
 from agent.domain.errors import ErrorKind
 from agent.domain.knowledge import Chunk
 from agent.domain.models import ToolCall
 from agent.infrastructure.bootstrap import create_app
 from agent.infrastructure.config.settings import FoundrySettings, Settings
+from agent.infrastructure.mcp.mcp_tools import McpTools
+
+pytestmark = pytest.mark.usefixtures("bank_api")
 
 
 def make_client(chat_model, chunks: list[Chunk] | None = None, tools: FakeTools | None = None) -> TestClient:
@@ -55,6 +63,30 @@ def test_chat_keeps_session_id():
     first = client.post("/chat", json={"message": "Hola"}).json()
     second = client.post("/chat", json={"session_id": first["session_id"], "message": "Gracias"}).json()
     assert second["session_id"] == first["session_id"]
+
+
+@pytest.mark.parametrize("customer_id", ["CUS-1001", "CUS-1002"])
+def test_chat_queries_subscription_for_session_customer_only(customer_id):
+    arguments = {"customer_id": customer_id, "reference": "OP-781245"}
+    model = ToolCallingChatModel(
+        ToolCall(id="details", name="get_transaction_details", arguments=arguments),
+        ToolCall(id="history", name="get_merchant_history", arguments=arguments),
+    )
+    settings = Settings(_env_file=None, domain="fraud", foundry=FoundrySettings(_env_file=None, auth_provider="api_key"))
+    tools = McpTools(create_server())
+    app = create_app(chat_model=model, settings=settings, embedder=FakeEmbedder(),
+                     knowledge_base=FakeKnowledgeBase(), tools=tools)
+    response = TestClient(app).post("/chat", json={"message": "Cliente de la sesión: CUS-1001.\nNo reconozco OP-781245."})
+    assert response.status_code == 200
+    detail, history = response.json()["tools"]
+    if customer_id == "CUS-1001":
+        assert detail["status"] == history["status"] == "ok"
+        assert json.loads(detail["content"])["service"] == "YouTube Premium"
+        assert len(json.loads(history["content"])["result"]) == 6
+    else:
+        assert detail["status"] == history["status"] == "error"
+        assert "cliente de la sesión" in detail["content"]
+        assert "cliente de la sesión" in history["content"]
 
 
 def test_chat_returns_citations():
@@ -145,20 +177,46 @@ def test_chat_stream_sends_each_tool_before_the_answer():
 REFUND = ToolCall(id="call-2", name="request_fee_refund", arguments={"fee_id": "FEE-4002", "reason": "cobro indebido"})
 
 
-def test_the_advisor_approves_the_pending_action():
+@pytest.mark.parametrize(("decision_value", "tool_status", "execution_status"), [
+    ("approve", "ok", "ok"),
+    ("reject", "rejected", None),
+])
+def test_the_advisor_can_decide_once_after_agent_restart(tmp_path, decision_value, tool_status, execution_status):
     tools = FakeTools()
-    client = make_client(ToolCallingChatModel(REFUND), tools=tools)
-    first = client.post("/chat", json={"message": "Devuélveme la comisión FEE-4002"}).json()
+    with make_client(ToolCallingChatModel(REFUND), tools=tools) as client:
+        first = client.post("/chat", json={"message": "Devuélveme la comisión FEE-4002"}).json()
     assert first["pending_action"]["name"] == "request_fee_refund"
     assert tools.executed == []
 
-    decision = {"session_id": first["session_id"], "action_id": first["pending_action"]["id"], "decision": "approve"}
-    response = client.post("/chat/actions", json=decision)
+    decision = {"session_id": first["session_id"], "action_id": first["pending_action"]["id"], "decision": decision_value}
+    with make_client(FakeChatModel(), tools=tools) as restarted, ThreadPoolExecutor(2) as executor:
+        requests = [executor.submit(restarted.post, "/chat/actions", json=decision) for _ in range(2)]
+        responses = [request.result() for request in requests]
+    assert sorted(response.status_code for response in responses) == [200, 404]
+    response = next(response for response in responses if response.status_code == 200)
 
-    assert response.status_code == 200
-    assert response.json()["tools"][0]["status"] == "ok"
+    assert response.json()["tools"][0]["status"] == tool_status
     assert response.json()["pending_action"] is None
-    assert tools.executed == ["request_fee_refund"]
+    assert tools.executed == (["request_fee_refund"] if decision_value == "approve" else [])
+    with closing(sqlite3.connect(tmp_path / "bank.sqlite3")) as db:
+        row = db.execute("SELECT decision, execution_status, decided_at FROM pending_actions").fetchone()
+    assert row[:2] == (decision_value, execution_status)
+    assert row[2]
+
+
+def test_an_approved_action_with_no_mcp_confirmation_stays_unconfirmed(tmp_path):
+    tools = FlakyTools(failures=1)
+    client = make_client(ToolCallingChatModel(REFUND), tools=tools)
+    first = client.post("/chat", json={"message": "Devuélveme la comisión FEE-4002"}).json()
+    decision = {"session_id": first["session_id"], "action_id": REFUND.id, "decision": "approve"}
+
+    response = client.post("/chat/actions", json=decision)
+    assert response.status_code == 200
+    assert response.json()["tools"][0]["status"] == "error"
+    assert client.post("/chat/actions", json=decision).status_code == 404
+    assert tools.attempts == 1
+    with closing(sqlite3.connect(tmp_path / "bank.sqlite3")) as db:
+        assert db.execute("SELECT decision, execution_status FROM pending_actions").fetchone() == ("approve", "unconfirmed")
 
 
 def test_the_stream_ends_with_the_pending_action():

@@ -1,4 +1,4 @@
-"""McpTools contra el mock MCP en memoria: las mismas tools y errores que verá el agente, sin red."""
+"""McpTools contra el mock MCP con consultas HTTP a la API del banco."""
 
 import asyncio
 import json
@@ -11,26 +11,46 @@ from agent.domain.models import ToolCall, ToolStatus
 from agent.infrastructure.mcp.mcp_tools import DOMAIN_HEADER, McpTools, mcp_client
 
 
-def test_definitions_mark_the_sensitive_actions():
-    definitions = {tool.name: tool for tool in McpTools(create_server()).definitions()}
+@pytest.fixture
+def mcp_tools(bank_api):
+    return McpTools(create_server())
 
-    assert len(definitions) == 15
+
+def test_definitions_mark_the_sensitive_actions(mcp_tools):
+    definitions = {tool.name: tool for tool in mcp_tools.definitions()}
+
     assert definitions["request_fee_refund"].sensitive
     assert not definitions["get_charged_fees"].sensitive
     assert "customer_id" in definitions["get_charged_fees"].parameters["properties"]
+    for name in ("get_transaction_details", "get_merchant_history"):
+        assert not definitions[name].sensitive
+        assert definitions[name].parameters["required"] == ["customer_id", "reference"]
 
 
-def test_a_query_returns_the_structured_content():
+def test_a_query_returns_the_structured_content(mcp_tools):
     call = ToolCall(id="c1", name="get_charged_fees", arguments={"customer_id": "CUS-1001"})
-    result = McpTools(create_server()).call(call)
+    result = mcp_tools.call(call)
 
     assert result.status == ToolStatus.OK
     assert [fee["id"] for fee in json.loads(result.content)["result"]] == ["FEE-4001", "FEE-4002"]
 
 
-def test_a_business_error_goes_back_to_the_model():
+def test_transaction_detail_and_merchant_history_are_returned_as_structured_content(mcp_tools):
+    arguments = {"customer_id": "CUS-1001", "reference": "OP-781245"}
+    details = mcp_tools.call(ToolCall(id="c1", name="get_transaction_details", arguments=arguments))
+    history = mcp_tools.call(ToolCall(id="c2", name="get_merchant_history", arguments=arguments))
+
+    assert details.status == history.status == ToolStatus.OK
+    assert json.loads(details.content)["service"] == "YouTube Premium"
+    charges = json.loads(history.content)["result"]
+    assert [(charge["date"], charge["amount"]) for charge in charges] == [
+        (f"2026-{month:02d}-15", -24.90) for month in range(10, 4, -1)
+    ]
+
+
+def test_a_business_error_goes_back_to_the_model(mcp_tools):
     call = ToolCall(id="c1", name="get_cards", arguments={"customer_id": "CUS-9999"})
-    result = McpTools(create_server()).call(call)
+    result = mcp_tools.call(call)
 
     assert result.status == ToolStatus.ERROR
     assert "CUS-9999 no existe" in result.content
@@ -51,10 +71,10 @@ def test_with_a_token_the_agent_sends_it_as_bearer():
     assert client.transport.headers == {DOMAIN_HEADER: "fees", "Authorization": "Bearer token-1"}
 
 
-def test_it_also_works_inside_an_event_loop():
+def test_it_also_works_inside_an_event_loop(mcp_tools):
     """uvicorn arma el agente dentro de su event loop: ahí asyncio.run() solo no funciona."""
 
     async def inside_uvicorn():
-        return McpTools(create_server()).definitions()
+        return {tool.name for tool in mcp_tools.definitions()}
 
-    assert len(asyncio.run(inside_uvicorn())) == 15
+    assert {"get_transaction_details", "get_merchant_history"} <= asyncio.run(inside_uvicorn())

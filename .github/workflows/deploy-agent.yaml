@@ -1,11 +1,10 @@
 # CI/CD del agente del equipo en el sandbox del workshop.
 #  - Pull request, push a main o a solution, y tags t*-v*: tests en contenedor. No toca Azure.
-#  - Push a main (el merge de un PR): además construye la imagen, comprueba que arranca, la publica en el ACR
-#    (repositorio team-NN/agent) y actualiza la Container App del equipo cambiando solo la imagen.
+#  - Desde main: comprueba las tres imágenes, publica en team-NN/ y entrega sus digests al pipeline de Terraform.
 # Azure solo confía en tokens OIDC de este repo y de la rama main (credencial federada): sin secretos ni environments
 # de GitHub (un job con `environment:` emite otro sujeto OIDC y el login fallaría).
 # Variables del repositorio (Settings > Secrets and variables > Actions > Variables): ver devops/DESPLIEGUE.md.
-# Si ACR_LOGIN_SERVER no está definida, solo corre el job de tests.
+# Sin ACR_LOGIN_SERVER, se omite la publicación.
 # S11: si DOMAIN está definida, el job evaluate revisa el reporte versionado (evals/reports/<DOMAIN>.json) y frena el
 # despliegue si no pasa el umbral, si tiene regresiones o si no corresponde al código. No llama a los jueces: la
 # identidad del CI solo puede desplegar, no leer datos de Azure. El capitán genera el reporte en la rama del equipo.
@@ -60,6 +59,9 @@ jobs:
     concurrency:
       group: desplegar-agente
       cancel-in-progress: false
+    defaults:
+      run:
+        shell: bash
     env:
       ACR_LOGIN_SERVER: ${{ vars.ACR_LOGIN_SERVER }}
       RESOURCE_GROUP: ${{ vars.RESOURCE_GROUP }}
@@ -68,7 +70,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Validar las variables y calcular la imagen
+      - name: Validar las variables y calcular las referencias al ACR
         run: |
           fail() { echo "::error::$1"; exit 1; }
           for v in AZURE_CLIENT_ID AZURE_TENANT_ID AZURE_SUBSCRIPTION_ID; do
@@ -81,12 +83,26 @@ jobs:
             fraud|fees|cards|loans|support) ;;
             *) fail "DOMAIN debe ser fraud, fees, cards, loans o support (valor: '$DOMAIN')." ;;
           esac
-          # El ACR solo deja publicar en team-NN/ (ABAC): el repositorio de la imagen lleva el número del equipo.
-          echo "IMAGE=$ACR_LOGIN_SERVER/team-$team/agent:$GITHUB_SHA" >> "$GITHUB_ENV"
+          echo "ACR_TEAM_PREFIX=$ACR_LOGIN_SERVER/team-$team" >> "$GITHUB_ENV"
         env:
           AZURE_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
           AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
           AZURE_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Construir y comprobar las imágenes de la demo
+        run: |
+          build_image() {
+            docker build -f devops/Dockerfile --target "$1" \
+              --build-arg DOMAIN="$DOMAIN" --build-arg GIT_SHA="$GITHUB_SHA" \
+              --tag "$ACR_TEAM_PREFIX/$2:$GITHUB_SHA" .
+          }
+          build_image runtime agent
+          build_image mock-mcp bank-mcp
+          build_image bank-api bank-api
+          bash devops/check-images.sh \
+            "$ACR_TEAM_PREFIX/agent:$GITHUB_SHA" \
+            "$ACR_TEAM_PREFIX/bank-mcp:$GITHUB_SHA" \
+            "$ACR_TEAM_PREFIX/bank-api:$GITHUB_SHA"
 
       - name: Login a Azure (OIDC, sin secretos)
         uses: azure/login@v2
@@ -95,59 +111,34 @@ jobs:
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
 
-      - name: Construir la imagen runtime y comprobar que arranca
-        run: |
-          docker build -f devops/Dockerfile --target runtime \
-            --build-arg DOMAIN="$DOMAIN" --build-arg GIT_SHA="$GITHUB_SHA" -t "$IMAGE" .
-          # Como en Azure: Terraform da AZURE_OPENAI_ENDPOINT (no FOUNDRY_ENDPOINT); la key es de relleno (no se llama a Foundry).
-          # Hasta la sesión 3 el agente responde /health. Desde la 4 no arranca sin su base de conocimiento (y desde la 6 sin
-          # su MCP), y el CI no tiene ninguno: basta con que llegue a pedir AI Search. El arranque real lo confirma el paso
-          # "Esperar a que la revisión nueva esté activa".
-          docker run -d --name agent-check -p 8000:8000 \
-            -e AZURE_OPENAI_ENDPOINT=http://127.0.0.1:1 -e FOUNDRY_AUTH_PROVIDER=api_key -e FOUNDRY_API_KEY=ci "$IMAGE"
-          ok=0
-          for i in $(seq 1 15); do
-            if curl -fsS http://127.0.0.1:8000/health; then ok=1; break; fi
-            [ "$(docker inspect -f '{{.State.Running}}' agent-check)" = true ] || break
-            sleep 2
-          done
-          logs=$(docker logs agent-check 2>&1)
-          if [ "$ok" = 1 ]; then
-            docker exec agent-check sh -c 'tr "\0" "\n" < /proc/1/environ' | grep -qx 'FOUNDRY_ENDPOINT=http://127.0.0.1:1' \
-              || { echo "::error::La imagen no copió AZURE_OPENAI_ENDPOINT a FOUNDRY_ENDPOINT."; exit 1; }
-          elif echo "$logs" | grep -q "Foundry auth provider" \
-            && echo "$logs" | grep -q "KNOWLEDGE_BASE=azure_search requiere SEARCH_ENDPOINT"; then
-            echo "El agente llegó a pedir AI Search: la imagen arranca."
-          else
-            echo "$logs"
-            echo "::error::El contenedor no respondió en /health ni llegó a pedir AI Search."
-            exit 1
-          fi
-          docker rm -f agent-check
-
-      - name: Publicar la imagen en el ACR (solo team-NN/)
+      - name: Publicar las tres imágenes y registrar sus digests
         run: |
           az acr login --name "${ACR_LOGIN_SERVER%%.*}"
-          docker push "$IMAGE"
+          push_with_digest() {
+            local repository="$ACR_TEAM_PREFIX/$1"
+            local output digest
+            output=$(docker push "$repository:$GITHUB_SHA" | tee /dev/stderr) || return 1
+            digest=$(sed -nE 's/^.* digest: (sha256:[0-9a-f]{64}) size: [0-9]+[[:space:]]*$/\1/p' <<< "$output")
+            if [[ ! "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+              echo "::error::No se obtuvo el digest de $repository:$GITHUB_SHA." >&2
+              return 1
+            fi
+            printf '%s@%s\n' "$repository" "$digest"
+          }
+          agent=$(push_with_digest agent)
+          bank_mcp=$(push_with_digest bank-mcp)
+          bank_api=$(push_with_digest bank-api)
 
-      - name: Desplegar en la Container App del equipo (solo cambia la imagen)
-        run: |
-          az extension add --name containerapp --upgrade --only-show-errors
-          az containerapp update -n "$CONTAINER_APP" -g "$RESOURCE_GROUP" --image "$IMAGE" \
-            --query "properties.latestRevisionName" -o tsv
+          jq -n --arg git_sha "$GITHUB_SHA" --arg resource_group "$RESOURCE_GROUP" \
+            --arg container_app "$CONTAINER_APP" \
+            --arg agent "$agent" --arg bank_mcp "$bank_mcp" --arg bank_api "$bank_api" \
+            '{git_sha: $git_sha, resource_group: $resource_group, container_app: $container_app,
+              images: {agent: $agent, "bank-mcp": $bank_mcp, "bank-api": $bank_api}}' \
+            > container-app-images.json
 
-      - name: Esperar a que la revisión nueva esté activa
-        run: |
-          rev=$(az containerapp show -n "$CONTAINER_APP" -g "$RESOURCE_GROUP" --query "properties.latestRevisionName" -o tsv)
-          for i in $(seq 1 18); do
-            state=$(az containerapp revision show -n "$CONTAINER_APP" -g "$RESOURCE_GROUP" --revision "$rev" \
-              --query "properties.runningState" -o tsv)
-            echo "$rev: $state"
-            case "$state" in
-              Running*) exit 0 ;;
-              *Failed*) echo "::error::La revisión no arrancó: revisa los logs de $CONTAINER_APP."; exit 1 ;;
-            esac
-            sleep 10
-          done
-          echo "::error::La revisión $rev no llegó a Running en 3 minutos (estado: $state)."
-          exit 1
+      - name: Entregar los tres digests para Terraform
+        uses: actions/upload-artifact@v4
+        with:
+          name: container-app-images-${{ github.sha }}-${{ github.run_attempt }}
+          path: container-app-images.json
+          if-no-files-found: error
