@@ -48,7 +48,77 @@
         "status": {
           "enum": [
             "active",
-            "blocked"
+            "blocked",
+            "temporarily_blocked"
+          ],
+          "type": "string"
+        },
+        "currency": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "customer_id",
+        "product",
+        "last4",
+        "status",
+        "currency"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "block_card_temp",
+    "domains": [
+      "fraud"
+    ],
+    "description": "Bloquea una tarjeta de forma temporal. Acción sensible.",
+    "annotations": {
+      "read_only_hint": false,
+      "destructive_hint": true,
+      "idempotent_hint": false,
+      "open_world_hint": false
+    },
+    "input_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "card_id": {
+          "description": "Código de la tarjeta, por ejemplo CRD-2001.",
+          "pattern": "^CRD-\\d{4}$",
+          "type": "string"
+        },
+        "reason": {
+          "description": "Motivo: cargo no reconocido.",
+          "minLength": 3,
+          "type": "string"
+        }
+      },
+      "required": [
+        "card_id",
+        "reason"
+      ],
+      "type": "object"
+    },
+    "output_schema": {
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "customer_id": {
+          "type": "string"
+        },
+        "product": {
+          "type": "string"
+        },
+        "last4": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "active",
+            "blocked",
+            "temporarily_blocked"
           ],
           "type": "string"
         },
@@ -284,7 +354,8 @@
               "status": {
                 "enum": [
                   "active",
-                  "blocked"
+                  "blocked",
+                  "temporarily_blocked"
                 ],
                 "type": "string"
               },
@@ -972,6 +1043,75 @@
         "amount",
         "term_months",
         "status"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "unblock_card_temp",
+    "domains": [
+      "fraud"
+    ],
+    "description": "Desbloquea una tarjeta temporalmente bloqueada. Acción sensible.",
+    "annotations": {
+      "read_only_hint": false,
+      "destructive_hint": true,
+      "idempotent_hint": false,
+      "open_world_hint": false
+    },
+    "input_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "card_id": {
+          "description": "Código de la tarjeta, por ejemplo CRD-2001.",
+          "pattern": "^CRD-\\d{4}$",
+          "type": "string"
+        },
+        "reason": {
+          "description": "Motivo: cargo reconocido.",
+          "minLength": 3,
+          "type": "string"
+        }
+      },
+      "required": [
+        "card_id",
+        "reason"
+      ],
+      "type": "object"
+    },
+    "output_schema": {
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "customer_id": {
+          "type": "string"
+        },
+        "product": {
+          "type": "string"
+        },
+        "last4": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "active",
+            "blocked",
+            "temporarily_blocked"
+          ],
+          "type": "string"
+        },
+        "currency": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "customer_id",
+        "product",
+        "last4",
+        "status",
+        "currency"
       ],
       "type": "object"
     }

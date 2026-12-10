@@ -44,6 +44,7 @@ class RefundRequest(BaseModel):
 class CardStatus(StrEnum):
     ACTIVE = "active"
     BLOCKED = "blocked"
+    TEMPORARILY_BLOCKED = "temporarily_blocked"
 
 
 class Card(BaseModel):

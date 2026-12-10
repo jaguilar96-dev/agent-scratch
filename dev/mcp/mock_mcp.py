@@ -159,6 +159,30 @@ def create_server() -> FastMCP:
         return state["cards"][card_id]
 
     @tool("fraud", read_only=False)
+    async def block_card_temp(card_id: CardId, reason: Annotated[str, Field(min_length=3, description="Motivo: cargo no reconocido.")]
+                            ) -> Card:
+        """Bloquea una tarjeta de forma temporal. Acción sensible."""
+        current = card(card_id)
+        if current.status == CardStatus.TEMPORARILY_BLOCKED:
+            raise ToolError(f"La tarjeta {card_id} ya está bloqueada temporalmente")
+        if current.status == CardStatus.BLOCKED:
+            raise ToolError(f"La tarjeta {card_id} está bloqueada definitivamente, no se puede desbloquear")
+        state["cards"][card_id] = current.model_copy(update={"status": CardStatus.TEMPORARILY_BLOCKED})
+        return state["cards"][card_id]
+
+    @tool("fraud", read_only=False)
+    async def unblock_card_temp(card_id: CardId, reason: Annotated[str, Field(min_length=3, description="Motivo: cargo reconocido.")]
+                           ) -> Card:
+        """Desbloquea una tarjeta temporalmente bloqueada. Acción sensible."""
+        current = card(card_id)
+        if current.status == CardStatus.ACTIVE:
+            raise ToolError(f"La tarjeta {card_id} ya se encuentra activa")
+        if current.status == CardStatus.BLOCKED:
+            raise ToolError(f"La tarjeta {card_id} está bloqueada definitivamente, no se puede desbloquear")
+        state["cards"][card_id] = current.model_copy(update={"status": CardStatus.ACTIVE})
+        return state["cards"][card_id]
+    
+    @tool("fraud", read_only=False)
     async def file_claim(customer_id: CustomerId,
                          transaction_id: Annotated[str, Field(description="Movimiento reclamado, por ejemplo TRX-3002.")],
                          reason: Reason) -> Claim:

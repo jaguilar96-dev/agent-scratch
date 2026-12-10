@@ -13,7 +13,7 @@ from fastmcp.exceptions import ToolError
 from mock_mcp import DOMAINS, create_server
 
 CONTRACT = Path(__file__).resolve().parents[2] / "dev" / "mcp" / "contract.json"
-SENSITIVE = {"request_fee_refund", "request_credit_line_increase", "block_card", "file_claim", "submit_loan_application",
+SENSITIVE = {"request_fee_refund", "request_credit_line_increase", "block_card", "block_card_temp", "unblock_card_temp", "file_claim", "submit_loan_application",
              "update_contact_details"}
 
 
@@ -74,13 +74,55 @@ def test_block_card_twice_in_the_same_server():
     assert run(call("get_cards", {"customer_id": "CUS-1001"})).structured_content["result"][0]["status"] == "active"
 
 
+def test_temporary_block_can_be_reversed():
+    async def check():
+        async with Client(create_server()) as client:
+            blocked = await client.call_tool(
+                "block_card_temp",
+                {"card_id": "CRD-2001", "reason": "cargo no reconocido"},
+            )
+            assert blocked.structured_content["status"] == "temporarily_blocked"
+
+            reactivated = await client.call_tool(
+                "unblock_card_temp",
+                {"card_id": "CRD-2001", "reason": "cargo reconocido"},
+            )
+            assert reactivated.structured_content["status"] == "active"
+
+    run(check())
+
+
+@pytest.mark.parametrize("tool_name", ["block_card_temp", "unblock_card_temp"])
+def test_temporary_tools_preserve_permanent_block(tool_name):
+    async def check():
+        async with Client(create_server()) as client:
+            await client.call_tool(
+                "block_card", {"card_id": "CRD-2001", "reason": "robo"}
+            )
+
+            with pytest.raises(ToolError, match="bloqueada definitivamente"):
+                await client.call_tool(
+                    tool_name, {"card_id": "CRD-2001", "reason": "prueba"}
+                )
+
+            result = await client.call_tool("get_cards", {"customer_id": "CUS-1001"})
+            card = next(
+                card for card in result.structured_content["result"]
+                if card["id"] == "CRD-2001"
+            )
+            assert card["status"] == "blocked"
+
+    run(check())
+
+
+
 def test_installment_is_calculated_not_estimated():
     result = run(call("simulate_installment", {"amount": 20000, "term_months": 24}))
     assert result.structured_content["monthly_installment"] == 985.64
 
 
 def test_each_domain_sees_only_its_tools():
-    """Por HTTP, como lo usa el agente: el header X-Bank-Domain filtra; sin él se ven las 15."""
+    """Por HTTP, como lo usa el agente: el header X-Bank-Domain filtra; sin él se ven las 17."""
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))
         port = probe.getsockname()[1]
@@ -93,7 +135,7 @@ def test_each_domain_sees_only_its_tools():
         try:
             url = f"http://127.0.0.1:{port}/mcp"
             async with Client(url) as client:
-                assert len(await client.list_tools()) == 15
+                assert len(await client.list_tools()) == 17
             visible = {}
             for domain in DOMAINS:
                 async with Client(StreamableHttpTransport(url, headers={"X-Bank-Domain": domain})) as client:
@@ -107,6 +149,6 @@ def test_each_domain_sees_only_its_tools():
             await task
 
     visible = run(check())
-    assert visible["fraud"] == {"get_transactions", "get_claim_status", "block_card", "file_claim"}
+    assert visible["fraud"] == {"get_transactions", "get_claim_status", "block_card", "block_card_temp", "unblock_card_temp", "file_claim"}
     assert visible["loans"] == {"simulate_installment", "get_credit_profile", "submit_loan_application"}
-    assert all(len(tools) in (3, 4) for tools in visible.values())
+    assert all(len(tools) in (3, 6) for tools in visible.values())
