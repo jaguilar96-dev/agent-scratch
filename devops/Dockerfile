@@ -46,12 +46,14 @@ FROM ${PYTHON_IMAGE} AS runtime
 ARG DOMAIN=fraud
 ARG GIT_SHA=desconocido
 LABEL org.opencontainers.image.revision=$GIT_SHA
-RUN addgroup -S app && adduser -S -G app app
+RUN addgroup -S app && adduser -S -G app app \
+    && mkdir -p /var/lib/agent && chown app:app /var/lib/agent
 WORKDIR /app
 # solo el virtualenv: sin uv, sin código fuente, sin tests ni dev
 COPY --from=builder --chown=app:app /app/.venv /app/.venv
 ENV PATH="/app/.venv/bin:$PATH" \
     PYTHONUNBUFFERED=1 \
+    BANK_DB_PATH=/var/lib/agent/bank.sqlite3 \
     DOMAIN=$DOMAIN \
     FOUNDRY_AUTH_PROVIDER=entra_id \
     KNOWLEDGE_BASE=azure_search \

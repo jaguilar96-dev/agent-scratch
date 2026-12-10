@@ -7,6 +7,8 @@ from pathlib import Path
 from bank_models import MerchantCharge, Transaction, TransactionDetails
 from transaction_seed import demo_transactions
 
+from agent.infrastructure.persistence.sqlite_pending_actions import migrate_pending_actions
+
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS transactions (
     id TEXT PRIMARY KEY NOT NULL,
@@ -44,7 +46,8 @@ class TransactionStore:
         with closing(self._connect()) as db, db:
             # Dos arranques simultáneos comparten una sola inicialización de los datos.
             db.execute("BEGIN IMMEDIATE")
-            if db.execute("PRAGMA user_version").fetchone()[0] == 0:
+            # El agente puede crear la tabla de pendientes antes de que arranque el MCP.
+            if db.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'transactions'").fetchone() is None:
                 db.execute(SCHEMA)
                 db.execute("CREATE INDEX IF NOT EXISTS transactions_by_customer_date ON transactions(customer_id, date, id)")
                 db.execute("CREATE INDEX IF NOT EXISTS transactions_by_merchant ON transactions(customer_id, merchant, date, id)")
@@ -52,7 +55,7 @@ class TransactionStore:
                     movement.model_dump(mode="json") | {"customer_id": customer_id, "amount_minor": round(movement.amount * 100)}
                     for customer_id, movement in demo_transactions()
                 ))
-                db.execute("PRAGMA user_version = 1")
+            migrate_pending_actions(db)
 
     def _connect(self) -> sqlite3.Connection:
         db = sqlite3.connect(self.path)

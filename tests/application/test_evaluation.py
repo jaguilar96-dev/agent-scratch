@@ -1,4 +1,4 @@
-from fakes import FakeChatModel, FakeEmbedder, FakeJudge, FakeKnowledgeBase
+from fakes import FakeChatModel, FakeEmbedder, FakeJudge, FakeKnowledgeBase, FakePendingActions
 
 from agent.application.chat_service import ChatService
 from agent.application.evaluation import EvaluateAgent, facts_found, summarize
@@ -14,7 +14,7 @@ def make_evaluation(chunks: list[Chunk], sources: list[int]) -> tuple[EvaluateAg
     knowledge_base, judge = FakeKnowledgeBase(chunks), FakeJudge()
     service = ChatService(
         model=FakeChatModel(sources=sources), rewriter=FakeChatModel(), embedder=FakeEmbedder(), knowledge_base=knowledge_base,
-        store=InMemoryConversationStore(), system_prompt="SYS", max_turns=10, top_k=5,
+        store=InMemoryConversationStore(), pending_actions=FakePendingActions(), system_prompt="SYS", max_turns=10, top_k=5,
     )
     return EvaluateAgent(service, judge), knowledge_base, judge
 

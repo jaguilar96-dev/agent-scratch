@@ -58,7 +58,9 @@ El paso a paso de cada sesión (configuración, ejecución, pruebas y problemas 
 
 ### Movimientos demo con SQLite
 
-Ejecuta `uv run python dev/mcp/mock_mcp.py` en su propia terminal y configura `MCP_URL=http://127.0.0.1:8200/mcp` en el agente. El MCP crea `data/bank.sqlite3` en el primer arranque con 157 movimientos ficticios. La base conserva sus datos cuando lo reinicias.
+Ejecuta `uv run python dev/mcp/mock_mcp.py` en su propia terminal y configura `MCP_URL=http://127.0.0.1:8200/mcp` en el agente. El MCP inicializa 157 movimientos ficticios en `data/bank.sqlite3`. El agente usa el mismo archivo para las acciones que esperan la decisión del asesor. El primer arranque actualiza el esquema y conserva los movimientos existentes.
+
+`BANK_DB_PATH` permite indicar un archivo SQLite de trabajo. Para demos y pruebas de aprobación, apunta a una copia local fuera de Git y usa esa ruta tanto en el agente como en el MCP. Docker Compose guarda la base del agente en el volumen `bank-data`.
 
 Con `DOMAIN=fraud`, prueba en el chat «Soy CUS-1001. No reconozco la operación OP-781245 por S/ 24.90 del 15/10/2026. Veo GOOG*YT. ¿Qué es y ya me lo cobraron antes?». La consulta de detalle identifica YouTube Premium y el historial devuelve los seis cobros del comercio entre mayo y octubre de 2026. En `io-clientes`, el código de cliente ya viene de la sesión.
 

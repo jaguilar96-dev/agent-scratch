@@ -37,11 +37,13 @@ from mcp.types import ToolAnnotations
 from pydantic import Field
 from transaction_store import TransactionStore
 
+from agent.infrastructure.config.settings import BankSettings
+
 PORT = 8200
 DOMAINS = ("fees", "cards", "fraud", "loans", "support")
 DOMAIN_HEADER = "x-bank-domain"
 CLAIM_RESPONSE_DAYS = 30
-TRANSACTIONS_DB = Path(__file__).resolve().parents[2] / "data" / "bank.sqlite3"
+TRANSACTIONS_DB = BankSettings().db_path
 
 CustomerId = Annotated[str, Field(description="Código del cliente, por ejemplo CUS-1001.", pattern=r"^CUS-\d{4}$")]
 CardId = Annotated[str, Field(description="Código de la tarjeta, por ejemplo CRD-2001.", pattern=r"^CRD-\d{4}$")]

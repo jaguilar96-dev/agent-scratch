@@ -9,6 +9,7 @@ from agent.domain.knowledge import Chunk, Citation, SearchHit
 from agent.domain.models import (
     AgentReply,
     AnswerDelta,
+    Decision,
     Intent,
     IntentDetected,
     Message,
@@ -131,6 +132,31 @@ class FakeTools:
     def call(self, call: ToolCall) -> ToolResult:
         self.executed.append(call.name)
         return ToolResult(call=call, status=ToolStatus.OK, content='{"result": [{"id": "FEE-4002", "refundable": true}]}')
+
+
+class FakePendingActions:
+    def __init__(self) -> None:
+        self.waiting: dict[str, ToolCall] = {}
+        self.decisions: dict[tuple[str, str], Decision] = {}
+
+    def pending(self, session_id: str) -> ToolCall | None:
+        return self.waiting.get(session_id)
+
+    def save(self, session_id: str, call: ToolCall) -> bool:
+        if session_id in self.waiting or (session_id, call.id) in self.decisions:
+            return False
+        self.waiting[session_id] = call
+        return True
+
+    def decide(self, session_id: str, action_id: str, decision: Decision) -> ToolCall | None:
+        call = self.pending(session_id)
+        if call is None or call.id != action_id:
+            return None
+        self.decisions[session_id, action_id] = decision
+        return self.waiting.pop(session_id)
+
+    def record_result(self, session_id: str, result: ToolResult) -> None:
+        pass
 
 
 class FlakyTools(FakeTools):

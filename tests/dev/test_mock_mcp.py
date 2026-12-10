@@ -14,6 +14,9 @@ from fastmcp import Client
 from fastmcp.client.transports import StreamableHttpTransport
 from fastmcp.exceptions import ToolError
 from mock_mcp import DOMAINS, create_server
+from transaction_store import TransactionStore
+
+from agent.infrastructure.persistence.sqlite_pending_actions import SqlitePendingActions
 
 CONTRACT_PATH = Path(__file__).resolve().parents[2] / "dev" / "mcp" / "contract.json"
 CONTRACT = json.loads(CONTRACT_PATH.read_text(encoding="utf-8"))
@@ -33,6 +36,32 @@ def run(coroutine):
 async def call(name: str, arguments: dict):
     async with Client(create_server()) as client:
         return await client.call_tool(name, arguments)
+
+
+def test_agent_can_migrate_movements_from_v1_without_reseeding(tmp_path):
+    path = tmp_path / "v1.sqlite3"
+    TransactionStore(path)
+    with closing(sqlite3.connect(path)) as db, db:
+        db.execute("DROP TABLE pending_actions")
+        db.execute("PRAGMA user_version = 1")
+        db.execute("UPDATE transactions SET description = 'Descriptor editado' WHERE operation_number = 'OP-781245'")
+        original = db.execute("SELECT * FROM transactions ORDER BY id").fetchall()
+
+    SqlitePendingActions(path)
+    assert TransactionStore(path).find("CUS-1001", "OP-781245").description == "Descriptor editado"
+    with closing(sqlite3.connect(path)) as db:
+        assert db.execute("PRAGMA user_version").fetchone() == (2,)
+        assert db.execute("SELECT COUNT(*) FROM pending_actions").fetchone() == (0,)
+        assert db.execute("SELECT * FROM transactions ORDER BY id").fetchall() == original
+
+
+def test_mcp_seeds_movements_when_agent_initialized_the_database_first(tmp_path):
+    path = tmp_path / "bank.sqlite3"
+    SqlitePendingActions(path)
+    create_server(path)
+    with closing(sqlite3.connect(path)) as db:
+        assert db.execute("PRAGMA user_version").fetchone() == (2,)
+        assert db.execute("SELECT COUNT(*) FROM transactions").fetchone() == (157,)
 
 
 def test_mock_matches_contract():

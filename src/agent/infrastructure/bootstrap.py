@@ -37,6 +37,7 @@ from agent.infrastructure.llm.foundry_embedder import FoundryEmbedder
 from agent.infrastructure.mcp.mcp_tools import McpTools
 from agent.infrastructure.persistence.cosmos_store import CosmosConversationStore
 from agent.infrastructure.persistence.in_memory_store import InMemoryConversationStore
+from agent.infrastructure.persistence.sqlite_pending_actions import SqlitePendingActions
 from agent.infrastructure.prompts.loader import load_prompt
 from agent.infrastructure.search.azure_search_knowledge_base import AzureSearchKnowledgeBase
 from agent.infrastructure.search.qdrant_knowledge_base import QdrantKnowledgeBase
@@ -217,6 +218,7 @@ def build_chat_service(
         skill=load_skill(settings.domain),
         runtime=None if chat_model else build_runtime(settings),  # con un modelo inyectado (tests), siempre ReAct
         guardrail=guardrail,
+        pending_actions=SqlitePendingActions(settings.bank.db_path),
     )
 
 

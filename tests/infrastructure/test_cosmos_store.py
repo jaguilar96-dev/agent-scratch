@@ -2,7 +2,6 @@ import pytest
 from azure.cosmos.exceptions import CosmosHttpResponseError, CosmosResourceNotFoundError
 
 from agent.domain.errors import AgentError, ErrorKind
-from agent.domain.models import ToolCall
 from agent.infrastructure.persistence.cosmos_store import CosmosConversationStore
 
 
@@ -32,10 +31,8 @@ def store(container=None) -> CosmosConversationStore:
     return CosmosConversationStore(container or FakeContainer())
 
 
-def test_new_session_has_no_history_and_no_pending_action():
-    s = store()
-    assert s.get("s1") == []
-    assert s.pending("s1") is None
+def test_new_session_has_no_history():
+    assert store().get("s1") == []
 
 
 def test_append_keeps_order_and_isolates_sessions():
@@ -49,26 +46,25 @@ def test_append_keeps_order_and_isolates_sessions():
     assert s.get("s2") == [{"role": "user", "content": "otra"}]
     # the container partition is /userId: the agent has no users, the session is the partition
     assert container.items[("s1", "s1")]["userId"] == "s1"
+    assert "pending" not in container.items[("s1", "s1")]
 
 
 def test_history_survives_a_new_store_on_the_same_container():
     container = FakeContainer()
     store(container).append("s1", {"role": "user", "content": "hola"})
-    store(container).set_pending("s1", ToolCall(id="c1", name="block_card", arguments={"card": "1234"}))
 
     other_replica = store(container)
     assert other_replica.get("s1") == [{"role": "user", "content": "hola"}]
-    assert other_replica.pending("s1") == ToolCall(id="c1", name="block_card", arguments={"card": "1234"})
 
 
-def test_clearing_the_pending_action_keeps_the_history():
-    s = store()
-    s.append("s1", {"role": "user", "content": "bloquea"})
-    s.set_pending("s1", ToolCall(id="c1", name="block_card", arguments={}))
-    s.set_pending("s1", None)
-
-    assert s.pending("s1") is None
-    assert s.get("s1") == [{"role": "user", "content": "bloquea"}]
+def test_old_documents_with_pending_keep_their_history():
+    container = FakeContainer()
+    legacy_pending = {"id": "c1", "name": "block_card", "arguments": {"card": "1234"}}
+    container.upsert_item({"id": "s1", "userId": "s1", "messages": [], "pending": legacy_pending})
+    s = store(container)
+    s.append("s1", {"role": "user", "content": "hola"})
+    assert s.get("s1") == [{"role": "user", "content": "hola"}]
+    assert container.items[("s1", "s1")]["pending"] == legacy_pending
 
 
 def test_cosmos_failure_becomes_an_upstream_agent_error():

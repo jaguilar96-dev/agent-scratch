@@ -7,6 +7,7 @@ from agent.domain.evaluation import Verdict
 from agent.domain.guardrail import GuardVerdict
 from agent.domain.knowledge import Chunk, Citation, SearchHit
 from agent.domain.models import (
+    Decision,
     Message,
     ModelEvent,
     ModelResult,
@@ -66,14 +67,25 @@ class QueryRewriter(Protocol):
 
 
 class ConversationStore(Protocol):
-    """Historial por sesión y la acción sensible que espera al asesor (S8). T1: memoria; T4: Cosmos DB."""
+    """Historial por sesión. T1: memoria; T4: Cosmos DB."""
 
     def get(self, session_id: str) -> list[Message]: ...
     def append(self, session_id: str, message: Message) -> None: ...
+
+
+class PendingActions(Protocol):
+    """Solicitudes de aprobación y el resultado de las acciones aprobadas."""
+
     def pending(self, session_id: str) -> ToolCall | None: ...
-    def set_pending(self, session_id: str, call: ToolCall | None) -> None:
-        """Guarda la acción que espera al asesor; None la quita. Hay a lo más una por sesión."""
+    def save(self, session_id: str, call: ToolCall) -> bool:
+        """Registra una solicitud nueva si la sesión no tiene una pendiente."""
         ...
+
+    def decide(self, session_id: str, action_id: str, decision: Decision) -> ToolCall | None:
+        """Registra la primera decisión y devuelve la acción. Las siguientes devuelven None."""
+        ...
+
+    def record_result(self, session_id: str, result: ToolResult) -> None: ...
 
 
 class Embedder(Protocol):

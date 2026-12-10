@@ -7,6 +7,8 @@ services:
     build: { context: .., dockerfile: devops/Dockerfile, target: runtime }
     image: agent:local
     ports: ["8000:8000"]
+    volumes:
+      - bank-data:/var/lib/agent
     env_file:
       - path: ../.env
         required: false
@@ -15,3 +17,6 @@ services:
     build: { context: .., dockerfile: devops/Dockerfile, target: test }
     image: agent:test
     profiles: ["test"]
+
+volumes:
+  bank-data:
