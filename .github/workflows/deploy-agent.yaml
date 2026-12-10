@@ -211,14 +211,16 @@ jobs:
           previous=$(cat previous-revision.txt)
           rev="" state=""
           for i in $(seq 1 30); do
+            # join en una sola línea: con -o tsv, una lista sale en varias líneas y read solo leería la primera
             read -r provisioning rev < <(az containerapp show -n "$CONTAINER_APP" -g "$RESOURCE_GROUP" \
-              --query "[properties.provisioningState, properties.latestRevisionName]" -o tsv)
+              --query "join(' ', [properties.provisioningState, properties.latestRevisionName])" -o tsv)
             echo "Container App: $provisioning ($rev)"
             [ "$provisioning" = Failed ] && { echo "::error::Azure rechazó el template: revisa el log del paso anterior."; exit 1; }
-            [ "$provisioning" = Succeeded ] && [ "$rev" != "$previous" ] && break
+            [ "$provisioning" = Succeeded ] && [ -n "$rev" ] && [ "$rev" != "$previous" ] && break
             sleep 10
           done
-          [ "$rev" != "$previous" ] || { echo "::error::No se creó una revisión nueva (sigue $previous)."; exit 1; }
+          [ -n "$rev" ] && [ "$rev" != "$previous" ] \
+            || { echo "::error::No se creó una revisión nueva (sigue $previous)."; exit 1; }
           for i in $(seq 1 30); do
             state=$(az containerapp revision show -n "$CONTAINER_APP" -g "$RESOURCE_GROUP" --revision "$rev" \
               --query "properties.runningState" -o tsv)
