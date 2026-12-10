@@ -5,11 +5,10 @@ secretos: GitHub le da un token OIDC y Azure solo lo acepta si viene de **este r
 
 | Evento | Qué corre |
 |---|---|
-| Pull request, push a `main` o `solution`, tags `t*-v*` | tests en contenedor (stage `test`) |
-| Push a `main` (el merge de un PR) | tests, imagen `runtime`, comprobación de arranque (`/health` hasta la sesión 3; desde la 4, que llegue a pedir AI Search), publicación en el ACR (`team-NN/agent:<sha>`) y actualización de la Container App `ca-agent-chat-NN` (solo cambia la imagen) |
+| Pull request, push a `solution`, tags `t*-v*` | tests en contenedor. Los PR hacia `main` también validan el reporte de evals si `DOMAIN` está configurado. |
+| Push a `main` o ejecución manual desde `main` | tests, validación del reporte de evals, comprobación de las tres imágenes y publicación en ACR. Se entrega un manifiesto para aplicar la revisión desde Terraform. |
 
-Cada integrante trabaja en su rama y abre un pull request; el líder hace el merge. Solo `main` despliega: una rama de trabajo no
-obtiene el token de Azure aunque modifique el workflow.
+Cada integrante trabaja en su rama y abre un pull request. El líder hace el merge. La publicación con OIDC se ejecuta desde `main`.
 
 ## Configuración (una vez, la hace el líder del equipo)
 
@@ -22,11 +21,10 @@ obtiene el token de Azure aunque modifique el workflow.
 | `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` | identidad de CI de tu equipo y su suscripción |
 | `ACR_LOGIN_SERVER` | registro de imágenes (`<nombre>.azurecr.io`) |
 | `RESOURCE_GROUP` | `rg-team-NN` |
-| `CONTAINER_APP` | `ca-agent-chat-NN` (de aquí sale el número de equipo y el repositorio `team-NN/agent`) |
+| `CONTAINER_APP` | `ca-agent-chat-NN` (de aquí sale el prefijo `team-NN/` para las tres imágenes) |
 | `DOMAIN` | dominio de tu equipo (tabla de abajo) |
 
-Sin `ACR_LOGIN_SERVER` el workflow solo corre los tests, así que el fork funciona antes de configurar Azure. Si falta o es inválida
-otra variable, el despliegue se detiene al inicio con un mensaje que dice cuál.
+Sin `ACR_LOGIN_SERVER`, el workflow omite la publicación. Para publicar, la identidad de CI debe escribir en los tres repositorios dentro de `team-NN/` y la identidad de la Container App debe poder leerlos.
 
 | `DOMAIN` | Dominio del temario | Equipos |
 |---|---|---|
@@ -55,19 +53,25 @@ añadiera el CI. El agente las recibe con estos nombres:
 | `GUARDRAILS=decision` | la imagen | S12: decision-1 revisa cada mensaje y cada respuesta; si decision-1 no responde, el turno falla (no se atiende sin guardia) |
 | `GUARD_THRESHOLD` | el código (`settings.py`, por defecto 0.5) | S12: el umbral calibrado con `uv run eval --guardrail` |
 
-El contenedor escucha en el **8000** con un usuario sin privilegios; el ingress de la Container App apunta a ese puerto.
+## Entrega al pipeline de Terraform
 
-Para desplegar esta rama con tools, ejecuta también la imagen del target `bank-api` en la red privada, con almacenamiento persistente para `BANK_DB_PATH`. Configura su URL y el token en el agente. El workflow actual despliega la imagen del agente.
+El CI construye `agent`, `bank-mcp` y `bank-api` con el SHA del commit. Para comprobarlos, arranca las tres imágenes compartiendo `localhost` y consulta un movimiento demo por MCP contra SQLite. Usa un índice local mínimo. La verificación de AI Search, Foundry y Cosmos se hace en Azure.
 
-## Qué sale en el ACR
+Cada imagen se publica como `<ACR_LOGIN_SERVER>/team-NN/<imagen>:<sha>`. En el resumen de la ejecución, descargar el artefacto `container-app-images-<sha>-<intento>`. Su `container-app-images.json` contiene `git_sha`, `resource_group`, `container_app` y las tres referencias inmutables en `images`.
 
-`<ACR_LOGIN_SERVER>/team-NN/agent:<sha del commit>`. El CI de tu equipo solo puede publicar bajo `team-NN/`; publicar en el de otro
-equipo está denegado.
+En el Terraform del workshop, usar `images.agent`, `images["bank-mcp"]` e `images["bank-api"]` como referencias de los tres contenedores del mismo template y aplicar la revisión desde el pipeline autorizado. Confirmar la disponibilidad de la revisión y ejecutar la prueba funcional en Azure.
+
+| Contenedor | Configuración del template |
+|---|---|
+| `agent` | Ingress único hacia `8000`, `MCP_URL=http://127.0.0.1:8200/mcp`, `MCP_SCOPE` vacío y `BANK_API_URL=http://127.0.0.1:8300` |
+| `bank-mcp` | Puerto interno `8200` y `BANK_API_URL=http://127.0.0.1:8300` |
+| `bank-api` | Puerto interno `8300` y `BANK_DB_PATH=/var/lib/agent/bank.sqlite3` |
+
+Usar una réplica por revisión para la demo. Dar a los tres contenedores el mismo `BANK_API_TOKEN` por referencia a secreto. SQLite se inicializa con datos de ejemplo cuando se recrea la réplica.
 
 ## Actualizar tu fork con estos cambios
 
-El pipeline vive en `.github/workflows/deploy-agent.yaml` y `devops/`, archivos que no se editan durante el workshop: no debería
-haber conflictos.
+El pipeline vive en `.github/workflows/deploy-agent.yaml` y `devops/`. Al incorporar cambios de `upstream`, conservar la publicación de las tres imágenes de la demo.
 
 ```bash
 git remote add upstream <url del repo base>    # una sola vez

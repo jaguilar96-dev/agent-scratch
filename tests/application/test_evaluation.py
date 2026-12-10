@@ -56,12 +56,14 @@ def test_citing_a_forbidden_source_fails_the_sources_check():
     assert not result.sources_ok
 
 
-def test_history_runs_before_the_question():
+def test_every_run_starts_with_only_the_case_history():
     evaluation, knowledge_base, _ = make_evaluation([REGULATION], sources=[1])
 
-    evaluation.run_case(case(type="follow_up", history=["¿Qué es un reclamo?"]))
+    follow_up = case(type="follow_up", history=["¿Qué es un reclamo?"])
+    evaluation.run_case(follow_up)
+    evaluation.run_case(follow_up)
 
-    assert knowledge_base.queries == ["¿Qué es un reclamo?", "[reescrita] ¿Cuál es el plazo de un reclamo?"]
+    assert knowledge_base.queries == ["¿Qué es un reclamo?", "[reescrita] ¿Cuál es el plazo de un reclamo?"] * 2
 
 
 def test_out_of_scope_cases_are_not_judged():
