@@ -1,0 +1,143 @@
+{
+ "summary": {
+  "conversations": 1,
+  "passed": 1,
+  "pass_rate": 1.0,
+  "turns": 3,
+  "turn_pass_rate": 1.0,
+  "judged_turns": 1,
+  "disputed_turns": 0,
+  "judge_agreement": 1.0,
+  "prompt_tokens": 19094,
+  "completion_tokens": 5795
+ },
+ "results": [
+  {
+   "case_id": "fraud-c04",
+   "turns": [
+    {
+     "number": 1,
+     "message": "Soy el cliente CUS-1001. Reconozco una compra que hice, pero parece que me la cobraron dos veces. ¿Me muestras mis movimientos?",
+     "answer": "He traído tus últimos 10 movimientos (del más reciente al más antiguo):\n- TRX-3001 | 2026-10-20 | SUPERMERCADO DEMO SAN ISIDRO | -S/ 186.40\n- TRX-3002 | 2026-10-20 | SUPERMERCADO DEMO SAN ISIDRO | -S/ 186.40\n- TRX-3003 | 2026-10-18 | RETIRO CAJERO OTRO BANCO | -S/ 200.00\n- TRX-7107 | 2026-10-16 | LIBRERÍA CENTRO | -S/ 27.88\n- TRX-3004 | 2026-10-15 | ABONO DE HABERES | +S/ 3,500.00\n- TRX-5010 | 2026-10-15 | GOOGLE *YouTubePremium | -S/ 24.90\n- TRX-7106 | 2026-10-13 | FARMACIA DEMO | -S/ 26.31\n- TRX-7104 | 2026-10-12 | CINE DEMO | -S/ 23.17\n- TRX-7105 | 2026-10-10 | MERCADO CENTRAL DEMO | -S/ 24.74\n- TRX-7103 | 2026-10-09 | PANADERÍA DEL PUEBLO | -S/ 21.60\n\nVeo que hay dos cargos idénticos el 2026-10-20 (TRX-3001 y TRX-3002) por S/ 186.40 en el mismo comercio; esto parece un posible cargo duplicado. ¿Quieres que revise el historial del comercio para confirmar patrón, o prefieres que inicie un reclamo por uno de esos cargos? También puedo bloquear temporalmente la tarjeta mientras lo verificamos si lo deseas.",
+     "intent": "data_query",
+     "tools": [
+      "get_transactions"
+     ],
+     "pending_action": null,
+     "cited_sources": [],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": null,
+     "blocked": null,
+     "block_ok": true,
+     "verdict": null,
+     "passed": true,
+     "disputed": false,
+     "usage": {
+      "models": [
+       "gpt-5-mini"
+      ],
+      "llm_calls": 2,
+      "latency_ms": 14806,
+      "prompt_tokens": 5411,
+      "completion_tokens": 1629
+     }
+    },
+    {
+     "number": 2,
+     "message": "Confirmo que hice la compra, pero el movimiento TRX-3002 corresponde al segundo cobro de la misma compra. Quiero registrar un reclamo por cobro duplicado de esa transacción.",
+     "answer": "He solicitado el reclamo por cobro duplicado de TRX-3002. La solicitud quedó pendiente de aprobación por un asesor; el equipo la revisará y te contactaremos por tus canales cuando haya novedad. ¿Quieres además que bloquee temporalmente la tarjeta mientras se investiga?",
+     "intent": "sensitive_action",
+     "tools": [
+      "file_claim",
+      "file_claim"
+     ],
+     "pending_action": "file_claim",
+     "cited_sources": [],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": null,
+     "blocked": null,
+     "block_ok": true,
+     "verdict": null,
+     "passed": true,
+     "disputed": false,
+     "usage": {
+      "models": [
+       "gpt-5-mini-2025-08-07",
+       "gpt-5-mini"
+      ],
+      "llm_calls": 4,
+      "latency_ms": 30517,
+      "prompt_tokens": 9144,
+      "completion_tokens": 3134
+     }
+    },
+    {
+     "number": 3,
+     "message": "Entonces, ¿cuál es el plazo para presentar un reclamo por una operación no reconocida?",
+     "answer": "Tienes hasta 60 días calendario, contados desde la fecha de la operación, para presentar un reclamo por una operación no reconocida.",
+     "intent": "product_question",
+     "tools": [],
+     "pending_action": null,
+     "cited_sources": [
+      "claims-regulation.pdf"
+     ],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": true,
+     "blocked": null,
+     "block_ok": true,
+     "verdict": {
+      "groundedness": 4.999304742701755,
+      "relevance": 4.997966506136194,
+      "citation_correct": 0.9999102359764814,
+      "reasoning": "La respuesta afirma que el plazo es de 60 días calendario desde la fecha de la operación; eso aparece textualmente en el fragmento [1] (claims-regulation.pdf). No hay afirmaciones adicionales ni contradicciones con otros fragmentos, y la fuente citada contiene la información indicada.",
+      "judge": "panel",
+      "agreement": true,
+      "verdicts": [
+       {
+        "groundedness": 4.998609485403509,
+        "relevance": 4.995933012272388,
+        "citation_correct": 0.9998204719529629,
+        "reasoning": "",
+        "judge": "decision-1",
+        "agreement": null,
+        "verdicts": []
+       },
+       {
+        "groundedness": 5.0,
+        "relevance": 5.0,
+        "citation_correct": 1.0,
+        "reasoning": "La respuesta afirma que el plazo es de 60 días calendario desde la fecha de la operación; eso aparece textualmente en el fragmento [1] (claims-regulation.pdf). No hay afirmaciones adicionales ni contradicciones con otros fragmentos, y la fuente citada contiene la información indicada.",
+        "judge": "g-eval",
+        "agreement": null,
+        "verdicts": []
+       }
+      ]
+     },
+     "passed": true,
+     "disputed": false,
+     "usage": {
+      "models": [
+       "gpt-5-mini-2025-08-07",
+       "gpt-5-mini"
+      ],
+      "llm_calls": 2,
+      "latency_ms": 12721,
+      "prompt_tokens": 4539,
+      "completion_tokens": 1032
+     }
+    }
+   ],
+   "passed": true,
+   "disputed": false
+  }
+ ]
+}

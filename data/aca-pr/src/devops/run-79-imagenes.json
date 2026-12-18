@@ -1,0 +1,10 @@
+{
+  "git_sha": "1480b0f9f6849152ea112f624ceb484b1d8c4b15",
+  "resource_group": "rg-team-03",
+  "container_app": "ca-agent-chat-03",
+  "images": {
+    "agent": "acrworkshopjsu3.azurecr.io/team-03/agent@sha256:761cfe622d8cb1f43b5117d044444c744cefd9ac50cd3f1ff946790bb1db946f",
+    "bank-mcp": "acrworkshopjsu3.azurecr.io/team-03/bank-mcp@sha256:7f0157e7198ce8dbde29d2f732d14efad984c974315dd76ac24f3ebda39b51be",
+    "bank-api": "acrworkshopjsu3.azurecr.io/team-03/bank-api@sha256:7ad28057427ac51f29774b2fc5725bc31a88143eb6ab1937fb3930f0bae38caa"
+  }
+}

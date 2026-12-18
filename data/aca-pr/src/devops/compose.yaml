@@ -1,0 +1,35 @@
+# Base: agente contra Microsoft Foundry real, con las variables FOUNDRY_* de ../.env
+#   docker compose -f devops/compose.yaml up --build agent
+#   docker compose -f devops/compose.yaml run --rm --build tests
+# Día 1 sin Azure: sumar devops/compose.mock.yaml (ver README)
+services:
+  agent:
+    build: { context: .., dockerfile: devops/Dockerfile, target: runtime }
+    image: agent:local
+    ports: ["8000:8000"]
+    environment:
+      BANK_API_URL: http://bank-api:8300
+    depends_on:
+      bank-api:
+        condition: service_healthy
+    env_file:
+      - path: ../.env
+        required: false
+
+  bank-api:
+    build: { context: .., dockerfile: devops/Dockerfile, target: bank-api }
+    environment:
+      BANK_DB_PATH: /var/lib/agent/bank.sqlite3
+    volumes:
+      - bank-data:/var/lib/agent
+    env_file:
+      - path: ../.env
+        required: false
+
+  tests:
+    build: { context: .., dockerfile: devops/Dockerfile, target: test }
+    image: agent:test
+    profiles: ["test"]
+
+volumes:
+  bank-data:

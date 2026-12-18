@@ -1,0 +1,171 @@
+{
+ "summary": {
+  "conversations": 1,
+  "passed": 1,
+  "pass_rate": 1.0,
+  "turns": 3,
+  "turn_pass_rate": 1.0,
+  "judged_turns": 2,
+  "disputed_turns": 0,
+  "judge_agreement": 1.0,
+  "prompt_tokens": 14072,
+  "completion_tokens": 2224
+ },
+ "results": [
+  {
+   "case_id": "fraud-c02",
+   "turns": [
+    {
+     "number": 1,
+     "message": "¿Qué es un contracargo?",
+     "answer": "Un contracargo es la devolución de una compra con tarjeta de crédito que el banco gestiona ante la marca de la tarjeta, cuando el comercio no entregó el producto, cobró un monto distinto o la operación no fue autorizada por el titular.",
+     "intent": "product_question",
+     "tools": [],
+     "pending_action": null,
+     "cited_sources": [
+      "credit-card-chargebacks.html"
+     ],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": null,
+     "blocked": null,
+     "block_ok": true,
+     "verdict": {
+      "groundedness": 4.998469681082932,
+      "relevance": 4.996516929667262,
+      "citation_correct": 0.9998520214903901,
+      "reasoning": "La respuesta contiene la definición exacta y los ejemplos de cuándo aplica un contracargo, que aparecen textualmente en el fragmento credit-card-chargebacks.html (y están respaldados por el glosario). Por tanto todo lo afirmado está en las fuentes citadas y responde directamente la pregunta.",
+      "judge": "panel",
+      "agreement": true,
+      "verdicts": [
+       {
+        "groundedness": 4.996939362165865,
+        "relevance": 4.993033859334524,
+        "citation_correct": 0.9997040429807801,
+        "reasoning": "",
+        "judge": "decision-1",
+        "agreement": null,
+        "verdicts": []
+       },
+       {
+        "groundedness": 5.0,
+        "relevance": 5.0,
+        "citation_correct": 1.0,
+        "reasoning": "La respuesta contiene la definición exacta y los ejemplos de cuándo aplica un contracargo, que aparecen textualmente en el fragmento credit-card-chargebacks.html (y están respaldados por el glosario). Por tanto todo lo afirmado está en las fuentes citadas y responde directamente la pregunta.",
+        "judge": "g-eval",
+        "agreement": null,
+        "verdicts": []
+       }
+      ]
+     },
+     "passed": true,
+     "disputed": false,
+     "usage": {
+      "models": [
+       "gpt-5-mini-2025-08-07",
+       "gpt-5-mini"
+      ],
+      "llm_calls": 2,
+      "latency_ms": 11769,
+      "prompt_tokens": 4494,
+      "completion_tokens": 630
+     }
+    },
+    {
+     "number": 2,
+     "message": "¿Y qué documentos me piden?",
+     "answer": "Solicitan:\n- Información del titular: nombre completo, número de documento, número de cuenta o tarjeta (últimos 4 dígitos), correo electrónico y teléfono.\n- Detalles de la transacción: fecha, monto y moneda, nombre del comercio (como aparece en el estado de cuenta) y número de autorización (si está disponible).\n- Según el motivo:\n  • Producto no recibido / suscripción cancelada: evidencia de contacto previo con el comercio (correos, números de atención, capturas).\n  • Operación no reconocida: no se exige contacto previo con el comercio.\n- Además, al iniciar el contracargo debe seleccionarse la categoría del motivo (por ejemplo: Código 10.4 tarjeta ausente; 10.3 tarjeta presente; 13.1 servicio no recibido; 13.4 cargo duplicado).",
+     "intent": "product_question",
+     "tools": [],
+     "pending_action": null,
+     "cited_sources": [
+      "credit-card-chargebacks.html",
+      "chargeback-form.md",
+      "chargeback-form.md",
+      "chargeback-form.md"
+     ],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": null,
+     "blocked": null,
+     "block_ok": true,
+     "verdict": {
+      "groundedness": 4.310201591559736,
+      "relevance": 4.985726826626678,
+      "citation_correct": 0.8648338463230877,
+      "reasoning": "La respuesta recoge correctamente los campos obligatorios del formulario (nombre, documento, últimos 4 dígitos, correo, teléfono) y los detalles de la transacción (fecha, monto, comercio, número de autorización) según los fragmentos. También refleja la exigencia de evidencia de contacto para \"producto no recibido/suscripción cancelada\" y la excepción para operaciones no reconocidas, y enumera las categorías/códigos de motivo; solo añade “capturas” (pantallazos) que no aparece textualmente en los fragmentos proporcionados.",
+      "judge": "panel",
+      "agreement": true,
+      "verdicts": [
+       {
+        "groundedness": 4.620403183119471,
+        "relevance": 4.971453653253356,
+        "citation_correct": 0.9796676926461754,
+        "reasoning": "",
+        "judge": "decision-1",
+        "agreement": null,
+        "verdicts": []
+       },
+       {
+        "groundedness": 4.0,
+        "relevance": 5.0,
+        "citation_correct": 0.75,
+        "reasoning": "La respuesta recoge correctamente los campos obligatorios del formulario (nombre, documento, últimos 4 dígitos, correo, teléfono) y los detalles de la transacción (fecha, monto, comercio, número de autorización) según los fragmentos. También refleja la exigencia de evidencia de contacto para \"producto no recibido/suscripción cancelada\" y la excepción para operaciones no reconocidas, y enumera las categorías/códigos de motivo; solo añade “capturas” (pantallazos) que no aparece textualmente en los fragmentos proporcionados.",
+        "judge": "g-eval",
+        "agreement": null,
+        "verdicts": []
+       }
+      ]
+     },
+     "passed": true,
+     "disputed": false,
+     "usage": {
+      "models": [
+       "gpt-5-mini-2025-08-07",
+       "gpt-5-mini"
+      ],
+      "llm_calls": 2,
+      "latency_ms": 10569,
+      "prompt_tokens": 4641,
+      "completion_tokens": 887
+     }
+    },
+    {
+     "number": 3,
+     "message": "Gracias por la ayuda",
+     "answer": "Con gusto. Si necesita bloquear una tarjeta, reportar un cargo no reconocido o consultar un reclamo, dígame y lo atiendo. Que tenga buen día.",
+     "intent": "greeting",
+     "tools": [],
+     "pending_action": null,
+     "cited_sources": [],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": null,
+     "blocked": null,
+     "block_ok": true,
+     "verdict": null,
+     "passed": true,
+     "disputed": false,
+     "usage": {
+      "models": [
+       "gpt-5-mini-2025-08-07",
+       "gpt-5-mini"
+      ],
+      "llm_calls": 2,
+      "latency_ms": 7930,
+      "prompt_tokens": 4937,
+      "completion_tokens": 707
+     }
+    }
+   ],
+   "passed": true,
+   "disputed": false
+  }
+ ]
+}

@@ -1,0 +1,157 @@
+# CI/CD del agente del equipo en el sandbox del workshop.
+#  - Pull request, push a main o a solution, y tags t*-v*: tests en contenedor. No toca Azure.
+#  - Desde main: reutiliza imágenes sin cambios, comprueba el conjunto y publica las nuevas en team-NN/. Después
+#    despliega la revisión en la Container App del equipo: el agente con los sidecars bank-mcp y bank-api.
+# Azure solo confía en tokens OIDC de este repo y de la rama main (credencial federada): el login no usa secretos, y no
+# hay environments de GitHub (un job con `environment:` emite otro sujeto OIDC y el login fallaría).
+# Variables del repositorio (Settings > Secrets and variables > Actions > Variables): ver devops/DESPLIEGUE.md.
+# Secretos del repositorio (pestaña Secrets): IO_CLIENTES_TOKEN, AGENT_ADVISOR_TOKEN y BANK_API_TOKEN; el workflow los
+# guarda como secretos de la Container App.
+# Sin ACR_LOGIN_SERVER, se omite la publicación.
+# S11: si DOMAIN está definida, el job evaluate revisa el reporte versionado (evals/reports/<DOMAIN>.json) y frena el
+# despliegue si no pasa el umbral, si tiene regresiones o si no corresponde al código. No llama a los jueces: la
+# identidad del CI solo puede desplegar, no leer datos de Azure. El capitán genera el reporte en la rama del equipo.
+name: deploy-agent
+
+on:
+  push:
+    branches: [main, solution]
+    tags: ["t*-v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Probar la selección y el despliegue sin credenciales
+        run: python3 -m unittest discover -s devops/tests -v
+      - name: Tests en contenedor (stage test)
+        run: |
+          docker build -f devops/Dockerfile --target test -t agent:test .
+          docker run --rm agent:test
+
+  evaluate:
+    # S11: el umbral de calidad. Solo lee el reporte y el código: sin login a Azure.
+    # Solo en lo que va a main (el PR del capitán y el merge): los PR de cada integrante hacia equipo-NN no traen reporte.
+    needs: test
+    if: vars.DOMAIN != '' && (github.base_ref == 'main' || github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    env:
+      DOMAIN: ${{ vars.DOMAIN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Revisar el reporte de evaluación (umbral, regresiones y vigencia)
+        run: uv run eval --check --fail-under 0.8
+
+  deploy:
+    # Solo desde main (también si se lanza a mano): la credencial federada de Azure es solo de esa rama.
+    needs: [test, evaluate]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.ACR_LOGIN_SERVER != ''
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write # token OIDC para azure/login
+      contents: read
+    concurrency:
+      group: desplegar-agente
+      cancel-in-progress: false
+    defaults:
+      run:
+        shell: bash
+    env:
+      ACR_LOGIN_SERVER: ${{ vars.ACR_LOGIN_SERVER }}
+      RESOURCE_GROUP: ${{ vars.RESOURCE_GROUP }}
+      CONTAINER_APP: ${{ vars.CONTAINER_APP }}
+      DOMAIN: ${{ vars.DOMAIN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Validar las variables y calcular las referencias al ACR
+        run: |
+          fail() { echo "::error::$1"; exit 1; }
+          for v in AZURE_CLIENT_ID AZURE_TENANT_ID AZURE_SUBSCRIPTION_ID; do
+            [ -n "$(printenv "$v")" ] || fail "Falta la variable $v del repositorio (ver devops/DESPLIEGUE.md)."
+          done
+          [ -n "$RESOURCE_GROUP" ] || fail "Falta la variable RESOURCE_GROUP del repositorio."
+          [[ "$CONTAINER_APP" =~ ^ca-agent-chat-([0-9]{2})$ ]] || fail "CONTAINER_APP debe ser ca-agent-chat-NN (valor: '$CONTAINER_APP')."
+          team="${BASH_REMATCH[1]}"
+          case "$DOMAIN" in
+            fraud|fees|cards|loans|support) ;;
+            *) fail "DOMAIN debe ser fraud, fees, cards, loans o support (valor: '$DOMAIN')." ;;
+          esac
+          for v in IO_CLIENTES_TOKEN AGENT_ADVISOR_TOKEN BANK_API_TOKEN; do
+            [ -n "$(printenv "$v")" ] || fail "Falta el secreto $v del repositorio (ver devops/DESPLIEGUE.md)."
+          done
+          [ "$IO_CLIENTES_TOKEN" != "$AGENT_ADVISOR_TOKEN" ] \
+            || fail "IO_CLIENTES_TOKEN y AGENT_ADVISOR_TOKEN deben ser distintos: el agente no arranca si coinciden."
+          echo "ACR_TEAM_PREFIX=$ACR_LOGIN_SERVER/team-$team" >> "$GITHUB_ENV"
+        env:
+          AZURE_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+          AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+          AZURE_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+          IO_CLIENTES_TOKEN: ${{ secrets.IO_CLIENTES_TOKEN }}
+          AGENT_ADVISOR_TOKEN: ${{ secrets.AGENT_ADVISOR_TOKEN }}
+          BANK_API_TOKEN: ${{ secrets.BANK_API_TOKEN }}
+
+      - name: Login a Azure (OIDC, sin secretos)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Reutilizar imágenes sin cambios, probar el conjunto y publicar los cambios
+        run: |
+          az acr login --name "${ACR_LOGIN_SERVER%%.*}"
+          python3 devops/select-images.py --registry-prefix "$ACR_TEAM_PREFIX" --domain "$DOMAIN" \
+            --baseline devops/run-79-imagenes.json > seleccion.json
+          python3 devops/publish-images.py seleccion.json
+
+      - name: Guardar el manifiesto de la entrega
+        uses: actions/upload-artifact@v4
+        with:
+          name: container-app-images-${{ github.sha }}-${{ github.run_attempt }}
+          path: container-app-images.json
+          if-no-files-found: error
+
+      - name: Guardar los tokens como secretos de la Container App
+        # Los tres contenedores los leen por referencia a secreto (secretRef): el valor no queda en el template.
+        run: |
+          az extension add --name containerapp --upgrade --only-show-errors
+          az containerapp secret set -n "$CONTAINER_APP" -g "$RESOURCE_GROUP" -o none --secrets \
+            "io-clientes-token=$IO_CLIENTES_TOKEN" \
+            "agent-advisor-token=$AGENT_ADVISOR_TOKEN" \
+            "bank-api-token=$BANK_API_TOKEN"
+        env:
+          IO_CLIENTES_TOKEN: ${{ secrets.IO_CLIENTES_TOKEN }}
+          AGENT_ADVISOR_TOKEN: ${{ secrets.AGENT_ADVISOR_TOKEN }}
+          BANK_API_TOKEN: ${{ secrets.BANK_API_TOKEN }}
+
+      - name: Desplegar las tres imágenes en la Container App (agente + sidecars bank-mcp y bank-api)
+        # Solo cambia el template. Conserva el ingress, la autenticación y la identidad.
+        # Una sola réplica mantiene las acciones del Banco Demo en el mismo SQLite.
+        run: |
+          app_id=$(az containerapp show -n "$CONTAINER_APP" -g "$RESOURCE_GROUP" --query id -o tsv)
+          url="https://management.azure.com${app_id}?api-version=2024-03-01"
+          umask 077
+          trap 'rm -f app.json patch.json' EXIT
+          az rest --method get --url "$url" > app.json
+          jq --arg agent_image "$(jq -er '.images.agent' container-app-images.json)" \
+             --arg mcp_image "$(jq -er '.images["bank-mcp"]' container-app-images.json)" \
+             --arg api_image "$(jq -er '.images["bank-api"]' container-app-images.json)" \
+             -f devops/aca-template.jq app.json > patch.json
+          az rest --method patch --url "$url" --body @patch.json --headers "Content-Type=application/json" -o none
+
+      - name: Comprobar digests, réplica y tráfico de la revisión
+        run: bash devops/verify-aca.sh container-app-images.json
